@@ -48,7 +48,24 @@ const ready=()=>online&&!moving&&players.length===2&&state.turn===seat&&won()<0
 function paint(){
  draw(state.pieces,ids().concat([skin===1?0:1]),ready()?seat:-1,aim)
 }
+let trajectoryEnabled=localStorage.trajectory!=='off'
+const showTrajectory=()=>trajectoryEnabled&&state.rules.guide!==0
+const trajectoryButton=$('trajectory')
+function updateTrajectory(){
+ const locked=state.rules.guide===0
+ trajectoryButton.disabled=locked
+ trajectoryButton.textContent=locked?'Trajectory off (rules)':showTrajectory()?'Trajectory on':'Trajectory off'
+ trajectoryButton.setAttribute('aria-pressed',String(showTrajectory()))
+ trajectoryButton.title=locked?'Disabled for everyone in Match rules':'Show or hide predicted paths on this device'
+}
+trajectoryButton.onclick=()=>{
+ trajectoryEnabled=!trajectoryEnabled
+ localStorage.trajectory=trajectoryEnabled?'on':'off'
+ updateTrajectory()
+ if(aim)paint()
+}
 function display(votes){
+ updateTrajectory()
  paint()
  $('score').replaceChildren()
  for(const i of [0,1]){

@@ -200,7 +200,7 @@ function draw(pieces,ids,turn,aim,replay,previous,net=0){
  }
  if(aim){
   const {p,dx,dy}=aim,a=Math.atan2(dy,dx),length=Math.min(145,Math.hypot(dx,dy))
-  if(length>12&&state.rules.guide!==0){
+  if(length>12&&showTrajectory()){
    const {frames}=shoot(state,[aim.piece,dx,dy],state.rules.guide||115)
    for(let j=0;j<frames.length;j+=6){
     const disc=frames[j][aim.piece]
@@ -209,6 +209,8 @@ function draw(pieces,ids,turn,aim,replay,previous,net=0){
      if(b.t===-1&&(b.x!==state.pieces[i].x||b.y!==state.pieces[i].y))circle(c,b.x,b.y,3,'#ffd464')
     })
    }
+  }
+  if(length>12){
    c.fillStyle='#414157';c.fillRect(360,483,180,9)
    c.fillStyle=length>120?'#ff5964':length>80?'#ffcc50':lime;c.fillRect(360,483,180*length/145,9)
   }

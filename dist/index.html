@@ -28,7 +28,7 @@
 <div id=banner></div><div id=score></div>
 <canvas id=pitch width=1800 height=1000></canvas>
 <div class=controls><button id=leave>← Leave</button><strong id=status></strong><button id=again hidden>Rematch</button><button id=copy>Copy invite</button></div>
-<div id=tools><button id=stats>Match stats</button><span id=reactions></span></div><div id=toast hidden></div><input id=url readonly hidden aria-label="Invite link">
+<div id=tools><button id=stats>Match stats</button><button id=trajectory aria-pressed=true>Trajectory on</button><span id=reactions></span></div><div id=toast hidden></div><input id=url readonly hidden aria-label="Invite link">
 </section></main>
 <footer><span>///　PD DAY EDITION</span><span>PRIVATE MATCHES　 •　 V3.0 · ESC NOTES</span></footer>
 <dialog id=ruleBox><h2>MATCH RULES</h2>
@@ -37,7 +37,7 @@
 <label>Goal size<select id=mouth><option value=55>Small<option selected value=67>Standard<option value=82>Wide</select></label>
 <label>Shot power<select id=strength><option value=5>Soft<option selected value=6>Standard<option value=7>Turbo</select></label>
 <label>Friction<select id=surface><option value=0.995>Low<option selected value=0.993>Standard<option value=0.991>High</select></label>
-<label>Aim guide<select id=guideLength><option value=0>Off<option selected value=115>Short<option value=200>Long</select></label>
+<label>Predicted trajectory<select id=guideLength><option value=0>Off<option selected value=115>Short<option value=200>Long</select></label>
 <label>Goalkeepers<select id=keepers><option>Active<option>Manual</select></label></div>
 <p>Elimination removes one disc per goal conceded, until the squad runs out. Chaos adds a second ball. Penalties always use active keepers and five kicks each, then sudden death.</p>
 <button id=saveRules>Done</button></dialog>
