@@ -1,0 +1,26 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><link rel=icon href="data:,"><title>Recess League • 1v1</title>
+<link rel=stylesheet href=style.css>
+<header><strong><i>ϟ</i> RECESS <em>LEAGUE</em></strong><div><button id=help>ⓘ　How to play</button> <button id=sound aria-label="Toggle sound">♫　On</button></div></header>
+<main>
+<section id=lobby>
+<canvas id=art width=1500 height=1250></canvas>
+<article>
+<b class=tag> <span>●</span>　ONLINE　 /　 1 VS 1</b>
+<h1>RECESS<br><em>LEAGUE</em></h1>
+<p>Turn-based table soccer. First to 3 wins.</p>
+<label for=nick>PLAYER NAME</label>
+<input id=nick maxlength=16 placeholder="Enter your name" autocomplete=off>
+<button id=play>Host match <span>→</span></button>
+<div id=hint>Host a match to get a private invite link.</div>
+</article>
+<button id=choose> <canvas id=mini width=120 height=120></canvas><div><small>YOUR DISC</small><br><span id=chosen></span></div><b>Change　›</b></button>
+</section>
+<section id=game hidden>
+<div id=score></div>
+<canvas id=pitch width=1800 height=1000></canvas>
+<div class=controls><button id=leave>← Leave</button><strong id=status></strong><button id=again hidden>Rematch</button><button id=copy>Copy invite</button></div>
+<input id=url readonly hidden aria-label="Invite link">
+</section></main>
+<footer><span>///　PD DAY EDITION</span><span>PRIVATE MATCHES　 •　 V1.0</span></footer>
+<dialog id=modal><button id=close aria-label=Close>×</button><div id=inside></div></dialog>
+<script src=engine.js></script><script src=render.js></script><script src=config.js></script><script src=app.js></script></html>

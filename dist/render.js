@@ -1,0 +1,127 @@
+const skins=[
+ ['Voltage','#c0ff38','M10 -74 L-52 8 L-12 8 L-26 73 L54 -14 L13 -14 L32 -74Z'],
+ ['Nova','#b478ff','M0 -76 L19 -23 L75 -23 L30 11 L47 65 L0 32 L-47 65 L-30 11 L-75 -23 L-19 -23Z'],
+ ['Tidal','#48ecff','M-70 35 Q-10 -90 65 -36 Q16 -40 14 10 Q25 42 69 6 Q40 75 -70 35'],
+ ['Blaze','#ff7649','M-5 -72 Q74 4 38 47 Q0 85 -42 39 Q-60 22 -32 -27 L-26 9 Q7 -18 -5 -72'],
+ ['Viper','#ff488a','M-70 -50 L-28 -50 L0 9 L28 -50 L70 -50 L0 68Z'],
+ ['Crown','#ffcf42','M-65 -38 L-25 -8 L0 -61 L25 -8 L65 -38 L49 34 L-49 34Z M-47 44 H47 V56 H-47Z']
+]
+function path(c,color,pts,width=0){
+ c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y))
+ if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke()}else{c.fillStyle=color;c.fill()}
+}
+function circle(c,x,y,r,color,w=0){
+ c.beginPath();c.arc(x,y,r,0,7)
+ if(w){c.strokeStyle=color;c.lineWidth=w;c.stroke()}else{c.fillStyle=color;c.fill()}
+}
+function gradient(c,...colors){
+ const g=c.createLinearGradient(-100,-100,90,80)
+ colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
+}
+function disc(c,x,y,r,id,squash=1,angle=0,team){
+ const [,ink,logo]=skins[id],rim=team||ink
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(r/100,r/100*squash)
+ c.shadowColor=rim;c.shadowBlur=r*.24
+ circle(c,0,0,98,rim);c.shadowBlur=0
+ const metal=gradient(c,'#fff','#414769','#0b0b19','#848da8','#121226','#050714','#8689ae')
+ if(squash<.96)for(let i=37;i>0;i--)circle(c,0,i,99,i<21&&i>13?rim:metal)
+ circle(c,0,0,100,metal);circle(c,0,0,94,rim,6)
+ circle(c,0,0,89,'#080919');circle(c,0,0,83,gradient(c,'#646785','#17182e','#080919','#363856'))
+ circle(c,0,0,81,ink,1)
+ for(let i=0;i<48;i++){c.rotate(Math.PI/24);path(c,ink,[[0,74],[0,i%4?77:80]],1)}
+ c.shadowColor=ink;c.shadowBlur=r*.12;c.fillStyle=gradient(c,'white',ink,ink);c.fill(new Path2D(logo))
+ c.shadowBlur=0;c.beginPath();c.arc(0,0,87,3.45,5.7);c.strokeStyle='#ffffff88';c.lineWidth=1.5;c.stroke()
+ c.restore()
+}
+function ball(c,x,y,r){
+ c.save();c.translate(x,y);c.scale(r/100,r/100)
+ let g=c.createRadialGradient(-44,-55,10,0,0,105)
+ ;['white','#eef4ff','#a4adca','#4a4974','#121330'].forEach((v,i)=>g.addColorStop(i/4,v))
+ circle(c,0,0,100,g);c.clip()
+ for(let i=0;i<5;i++){
+  c.rotate(Math.PI*.4)
+  path(c,'#474969',[[0,-37],[0,-73]],2)
+  path(c,'#111429',[[-28,-100],[-28,-83],[0,-67],[28,-83],[26,-110]])
+  path(c,'#565976',[[28,-83],[66,-61],[73,-68]],2)
+ }
+ path(c,'#121529',Array.from({length:5},(_,i)=>[38*Math.sin(i*1.257),-38*Math.cos(i*1.257)]));c.restore()
+}
+function poster(id){
+ const c=art.getContext('2d'),ink=skins[id][1]
+ c.clearRect(0,0,1500,1250)
+ c.save()
+ const fade=c.createRadialGradient(770,610,250,770,610,725)
+ fade.addColorStop(0,'#7040f655');fade.addColorStop(1,'#18094c00')
+ c.fillStyle=fade;c.fillRect(0,0,1500,1250)
+ c.translate(779,654);c.rotate(-.29);c.scale(1,.61)
+ for(let j=0;j<10;j++){
+  for(let k=-6;k<7;k++)path(c,'#ac85ff20',[[k*112,-520],[k*112,540]],2)
+  path(c,'#ac85ff22',[[-700,j*112-520],[700,j*112-520]],2);break
+ }
+ for(let j=-5;j<=5;j++)path(c,'#ac85ff22',[[-700,j*105],[700,j*105]],2)
+ c.shadowColor='#8243ff';c.shadowBlur=26
+ for(let w of [16,4]){
+  c.strokeStyle=w===4?'#e0d0ff':'#7232fc';c.lineWidth=w;c.strokeRect(-610,-415,1220,830)
+  circle(c,0,0,190,c.strokeStyle,w);path(c,c.strokeStyle,[[0,-415],[0,415]],w)
+  c.strokeRect(425,-200,185,400)
+ }
+ c.restore()
+ c.save()
+ let seed=12;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ for(let i=0;i<210;i++){
+  let x=200+rand()*1170,y=185+rand()*740,l=rand()**5*360+4
+  c.globalAlpha=rand()*.85;path(c,i%3?'#ba97ff':ink,[[x,y],[x+l,y-l*.48]],rand()*5)
+ }
+ c.restore()
+ disc(c,1050,334,128,id===1?2:1,.67,.14)
+ for(let i=0;i<46;i++){
+  let y=406+rand()*395
+  const g=c.createLinearGradient(670,y,1300,y-300);g.addColorStop(0,ink);g.addColorStop(1,ink+'00')
+  path(c,g,[[630,y],[1380,y-370]],rand()*10)
+ }
+ c.save();c.globalCompositeOperation='destination-in'
+ let mask=c.createRadialGradient(780,600,385,780,600,710);mask.addColorStop(0,'white');mask.addColorStop(1,'transparent')
+ c.fillStyle=mask;c.fillRect(0,0,1500,1250);c.restore()
+ disc(c,678,594,301,id,.79,-.36)
+ c.shadowBlur=42;c.shadowColor='#9272ff';ball(c,1022,808,143);c.shadowBlur=0
+}
+const lime='#baff39',purple='#bf86ff'
+function draw(pieces,ids,turn,aim,replay){
+ const c=pitch.getContext('2d');c.setTransform(2,0,0,2,0,0)
+ c.fillStyle='#090b1a';c.fillRect(0,0,900,500)
+ // Perspective camera with depth measured along the pitch.
+ function project(x,y,z=0){
+  if(!replay)return [x,y,1]
+  let d=(x-replay.x)*replay.dir,s=700/(700+d*.72)
+  return [450+(y-replay.y)*s*replay.dir,265-(d*.52+z)*s,s]
+ }
+ function line(points,color='#8d80da88',w=2){path(c,color,points.map(p=>project(...p)),w)}
+ const field=[[40,24],[860,24],[860,476],[40,476],[40,24]]
+ path(c,'#191936',field.map(p=>project(...p)))
+ for(let x=40;x<=860;x+=41)line([[x,24],[x,476]],'#27284b',1)
+ for(let y=24;y<=476;y+=41)line([[40,y],[860,y]],'#27284b',1)
+ line(field);line([[450,24],[450,476]])
+ line(Array.from({length:81},(_,i)=>[450+79*Math.sin(i*Math.PI/40),250+79*Math.cos(i*Math.PI/40)]))
+ for(const [x,k,color] of [[40,1,lime],[860,-1,purple]]){
+  c.shadowColor=color;c.shadowBlur=14
+  line([[x,172],[x,24],[450,24]],color,3);line([[x,328],[x,476],[450,476]],color,3)
+  line([[x,172],[x-32*k,172],[x-32*k,328],[x,328]],color,4)
+  for(let j=180;j<328;j+=9)line([[x,j],[x-32*k,j]],color+'66',1)
+  c.shadowBlur=0;line([[x,120],[x+127*k,120],[x+127*k,380],[x,380]])
+ }
+ for(const p of pieces.slice().sort((a,b)=>replay?(b.x-a.x)*replay.dir:0)){
+  let [x,y,s]=project(p.x,p.y,p.r*.5)
+  if(s<=0||s>4)continue
+  if(p.t<0){ball(c,x,y,p.r*s);continue}
+  const color=p.t?purple:lime
+  if(turn===p.t)circle(c,x,y,29,color,1.5)
+  disc(c,x,y,p.r*s,ids[p.t],replay?.64:1,0,color)
+ }
+ if(aim){
+  const {p,dx,dy}=aim,a=Math.atan2(dy,dx),length=Math.min(145,Math.hypot(dx,dy))
+  c.save();c.translate(p.x,p.y);c.rotate(a)
+  path(c,'#fff9',[[-26,0],[-length,0]],2)
+  path(c,lime,[[27,-4],[27+length,-4],[27+length,-10],[45+length,0],[27+length,10],[27+length,4],[27,4]])
+  c.restore()
+ }
+}
