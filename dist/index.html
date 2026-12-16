@@ -1,17 +1,17 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><link rel=icon href="data:,"><title>Recess League • 1v1</title>
 <link rel=stylesheet href=style.css>
-<header><strong><i>ϟ</i> RECESS <em>LEAGUE</em></strong><div><button id=help>ⓘ　How to play</button> <button id=sound aria-label="Toggle sound">♫　On</button></div></header>
+<header><strong><i>ϟ</i> RECESS <em>LEAGUE</em></strong><div><button id=prefs>⚙ Settings</button> <button id=help>ⓘ　How to play</button> <button id=sound aria-label="Toggle sound">♫　On</button></div></header>
 <main>
 <section id=lobby>
 <canvas id=art width=1500 height=1250></canvas>
 <article>
-<b class=tag> <span>●</span>　SEASON 03　 /　 PD DAY CUP</b>
+<b class=tag> <span>●</span>　SEASON 04　 /　 PD DAY CUP</b>
 <h1>RECESS<br><em>LEAGUE</em></h1>
 <div id=modeCards aria-label="Game mode">
 <button data-variant=Classic><b>◉</b>Classic</button>
-<button data-variant=Elimination><b>−1</b>Elimination</button>
-<button data-variant=Chaos><b>◉◉</b>Chaos</button>
-<button data-variant=Penalties><b>◎</b>Penalties</button>
+<button data-variant=Draft><b>⇄</b>Draft</button>
+<button data-variant=Power-ups><b>ϟ</b>Power-ups</button>
+<button id=allModes><b>···</b>All modes</button>
 </div>
 <label for=nick>TEAM NAME</label>
 <input id=nick maxlength=16 placeholder="Enter team name" autocomplete=off>
@@ -22,15 +22,20 @@
 </article>
 <button id=choose> <canvas id=mini width=120 height=120></canvas><div><small>ANIMATED DISC</small><br><span id=chosen></span></div><b>Change　›</b></button>
 </section>
-<section hidden id=setup><div><small id=mode></small><h2>CHOOSE YOUR FORMATION</h2><div id=options><label>Squad<select id=squad><option value=5>5-a-side<option value=11>11-a-side</select></label><label>Competition<select id=series><option value=1>Single game<option value=3>Best of 3<option value=5>Best of 5<option value=7>Best of 7<option value=cup>PD Day Cup</select></label><label>Arena<select id=arena></select></label><label>Computer<select id=difficulty><option>Easy<option selected>Medium<option>Hard<option>Nightmare</select></label><label>Team colour<input id=kit type=color value="#baff39"></label><label>Disc initials<input id=badge maxlength=2 placeholder="Use logo"></label></div><div id=matchRules><label>Mode<select id=variant><option>Classic<option>Elimination<option>Chaos<option>Penalties</select></label>
+<section hidden id=setup><div><small id=mode></small><h2>CHOOSE YOUR FORMATION</h2><div id=options><label>Squad<select id=squad><option value=5>5-a-side<option value=11>11-a-side</select></label><label>Competition<select id=series><option value=1>Single game<option value=3>Best of 3<option value=5>Best of 5<option value=7>Best of 7<option value=cup>PD Day Cup</select></label><label>Arena<select id=arena></select></label><label>Computer<select id=difficulty><option>Easy<option selected>Medium<option>Hard<option>Nightmare</select></label><label>Team colour<input id=kit type=color value="#baff39"></label><label>Disc initials<input id=badge maxlength=2 placeholder="Use logo"></label></div><div id=matchRules><label>Mode<select id=variant><option>Classic<option>Elimination<option>Chaos<option>Penalties<option>Draft<option>Power-ups<option>Mystery<option>Golden Goal<option>Bank Shots<option>Comeback<option>Survival<option>Snooker<option>Crossbar</select></label>
 <button id=customRules>Match rules ⚙</button></div><div id=presets></div><p>Drag any disc to customise your starting positions.</p><button id=back>Back</button> <button id=lock>Ready ✓</button></div><canvas width=900 height=1000 id=board></canvas></section>
 <section id=game hidden>
-<div id=banner></div><div id=score></div>
-<canvas id=pitch width=1800 height=1000></canvas>
+<div id=draftPanel hidden></div><div id=banner></div><div id=score></div>
+<div id=matchInfo></div><canvas id=pitch width=1800 height=1000></canvas>
 <div class=controls><button id=leave>← Leave</button><strong id=status></strong><button id=again hidden>Rematch</button><button id=copy>Copy invite</button></div>
-<div id=tools><button id=stats>Match stats</button><button id=trajectory aria-pressed=true>Trajectory on</button><span id=reactions></span></div><div id=toast hidden></div><input id=url readonly hidden aria-label="Invite link">
+<div id=playbar>
+<label id=curveBox>Curve <input id=curve type=range min=-100 max=100 value=0></label>
+<select id=tactic hidden aria-label="Formation after conceding"><option value="">Change formation</select>
+<span id=divePanel hidden>Defend <button data-dive=-30>Top</button><button data-dive=0>Centre</button><button data-dive=30>Bottom</button></span><span id=clocks></span><button id=full>⛶ Fullscreen</button>
+<button id=prizes hidden>PD awards</button></div>
+<div id=tools><button id=stats>Match stats</button><button id=trajectory aria-pressed=true>Trajectory on</button><button id=taunt hidden>Taunt</button><span id=reactions></span></div><div id=toast hidden></div><input id=url readonly hidden aria-label="Invite link">
 </section></main>
-<footer><span>///　PD DAY EDITION</span><span>PRIVATE MATCHES　 •　 V3.0 · ESC NOTES</span></footer>
+<footer><span>///　PD DAY EDITION</span><span>PRIVATE MATCHES　 •　 V4.0 · ESC NOTES</span></footer>
 <dialog id=ruleBox><h2>MATCH RULES</h2>
 <div id=rulesGrid>
 <label>First to<select id=targetGoals><option>1<option selected>3<option>5<option>7</select></label>
@@ -38,8 +43,18 @@
 <label>Shot power<select id=strength><option value=5>Soft<option selected value=6>Standard<option value=7>Turbo</select></label>
 <label>Friction<select id=surface><option value=0.995>Low<option selected value=0.993>Standard<option value=0.991>High</select></label>
 <label>Predicted trajectory<select id=guideLength><option value=0>Off<option selected value=115>Short<option value=200>Long</select></label>
-<label>Goalkeepers<select id=keepers><option>Active<option>Manual</select></label></div>
-<p>Elimination removes one disc per goal conceded, until the squad runs out. Chaos adds a second ball. Penalties always use active keepers and five kicks each, then sudden death.</p>
+<label>Goalkeepers<select id=keepers><option>Active<option>Manual</select></label>
+<label>Shot clock<select id=turnTime><option value=0>Off<option>10<option>15<option>20<option>30</select></label>
+<label>Match length<select id=duration><option value=0>Goal target<option value=3>3 minutes<option value=5>5 minutes<option value=10>10 minutes</select></label>
+<label><input id=allowSpin type=checkbox checked> Spin shots</label>
+<label><input id=allowRoles type=checkbox> Player positions</label>
+<label><input id=allowTactics type=checkbox checked> Tactical changes</label>
+<label><input id=hard type=checkbox> Hardcore</label>
+<label><input id=passBonus type=checkbox> Passing bonus</label>
+<label><input id=foulRule type=checkbox> Fouls</label>
+<label><input id=dive type=checkbox> Manual penalty dives</label></div>
+<p>Hold Shift and move sideways to bend a shot, or set Curve. Defenders are heavier, midfielders have extra curl and forwards hit harder. Hardcore hides all aiming aids. Timed ties go to golden goal.</p>
+<p>Elimination removes one disc per goal conceded, until the squad runs out. Chaos adds a second ball. Penalties use five kicks each, then sudden death. A pass from your disc via the ball to a teammate earns one bonus shot. Hitting an opponent before the ball gives them a boosted free kick.</p>
 <button id=saveRules>Done</button></dialog>
 <dialog id=modal><button id=close aria-label=Close>×</button><div id=inside></div></dialog>
-<script src=engine.js></script><script src=render.js></script><script src=studio.js></script><script src=config.js></script><script src=setup.js></script><script src=league.js></script><script src=club.js></script><script src=app.js></script></html>
+<script src=engine.js></script><script src=render.js></script><script src=studio.js></script><script src=config.js></script><script src=setup.js></script><script src=league.js></script><script src=club.js></script><script src=season.js></script><script src=app.js></script></html>

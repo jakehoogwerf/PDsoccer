@@ -80,3 +80,38 @@ nav button,#matchRules button{padding:10px 4px;font-size:15px;color:#e6deff;back
 #lobby nav button{font-size:15px;background:transparent}
 #lobby nav button:hover{background:#282040}
 @media(max-height:780px){#modeCards{margin:16px 0 10px}#modeCards button{padding:6px 0}}
+#options4,.pool{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.pool{grid-template-columns:repeat(auto-fit,minmax(133px,1fr));max-height:43vh;overflow:auto}
+.pool button{padding:9px 3px;font-size:13px}
+.pool button:hover,.checked{color:var(--green);background:#303054}
+#rulesGrid input[type=checkbox],#options4 input[type=checkbox]{display:inline-block;accent-color:var(--green);width:auto}
+#rulesGrid label,#options4 label{letter-spacing:1px}
+#playbar{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;color:#b8bfd5}
+#playbar button,#playbar select{font-size:13px;padding:5px 10px;width:auto;height:auto}
+#curve{display:inline-block;width:120px;vertical-align:middle;padding:0;margin:0;accent-color:var(--green)}
+#matchInfo{font:14px body;color:#c4f96d;min-height:17px}
+#game{width:min(94vw,1280px,calc((100vh - 325px)*1.8))}
+#game:fullscreen,#game.expanded{background:#080914;width:100vw;height:100vh;position:fixed;inset:0;z-index:8;padding:10px;overflow:auto}
+#game:fullscreen #pitch,#game.expanded #pitch{width:min(98vw,calc((100vh - 228px)*1.8));display:block;margin:auto}
+#game:fullscreen .controls,#game.expanded .controls{justify-content:center;gap:25px}
+#game:fullscreen dialog{z-index:10}
+#draftPanel h2{margin:4px}
+#draftPanel p{font-size:14px;margin:4px}
+#wheel{display:block;width:min(290px,60vw);margin:10px auto}
+#cloudBox{padding-bottom:15px;border-bottom:1px solid #454560}
+#options4 input{padding:10px}
+#draftPanel:not([hidden])~.controls{margin-top:10px}
+#game:not(:fullscreen){min-width:min(650px,96vw)}
+@media(max-height:800px){#game{width:min(94vw,calc((100vh - 292px)*1.8))}}
+.champion{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;background:radial-gradient(ellipse,#130d32ed,#09091880);font:52px title;z-index:14;animation:present 2.6s both}
+.champion strong{font:clamp(36px,7vw,96px) title;color:var(--green);text-transform:uppercase;text-shadow:0 0 35px #a6fc2133}
+@keyframes present{0%{opacity:0;transform:scale(.6)}20%,79%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
+#crestPreview{background:radial-gradient(circle,#2a3253,#171b2b);border:1px dashed #67708c;border-radius:50%;width:68px}
+#options4{align-items:center}
+#ruleBox,#modal{scrollbar-color:#62627a #161629}
+#saveRules,#savePrefs{position:sticky;bottom:0;box-shadow:0 0 10px #09091a90}
+#rulesGrid+ p,#ruleBox p,#options4+p{font-size:15px;margin:12px 0}
+#ruleBox h2{margin-bottom:10px}
+#options4 input{margin-top:5px;padding:8px}
+#modeCards button{overflow-wrap:anywhere}
+#game #score span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -4,17 +4,22 @@ function archiveMatch(){
  const list=matchLog(),id=room+'-'+round
  if(list.some(m=>m.id===id))return
  const entry={id,players,round,seat,score:state.score,stats:matchStats,moves,practice,date:Date.now()}
+ victory();saveCloud(entry)
  try{localStorage.recessLibrary=JSON.stringify([entry,...list].slice(0,100))}
  catch{message.textContent+=' · Storage full, replay unsaved'}
 }
 function readRules(){
- return {mode:variant.value,target:+targetGoals.value,keepers:keepers.selectedIndex===0,width:+mouth.value,
+ const fieldMode=!['Survival','Crossbar','Snooker','Penalties'].includes(variant.value)
+ return {mode:variant.value,dive:dive.checked&&variant.value==='Penalties',pass:passBonus.checked&&fieldMode,fouls:foulRule.checked&&fieldMode,spin:allowSpin.checked,roles:allowRoles.checked,tactics:allowTactics.checked,hardcore:hard.checked,
+  clock:+turnTime.value,minutes:duration.disabled?0:+duration.value,seed:Math.floor(Math.random()*100000),target:+targetGoals.value,keepers:keepers.selectedIndex===0,width:+mouth.value,
   power:+strength.value,friction:+surface.value,guide:+guideLength.value}
 }
 customRules.onclick=()=>ruleBox.showModal()
 saveRules.onclick=()=>ruleBox.close()
 variant.onchange=()=>{
+ duration.disabled=['Survival','Snooker','Penalties','Elimination','Golden Goal','Comeback'].includes(variant.value)
  const pens=variant.value==='Penalties'
+ dive.disabled=!pens
  keepers.disabled=targetGoals.disabled=pens
  if(pens)keepers.selectedIndex=0
  presets.hidden=pens
@@ -26,7 +31,7 @@ function chooseMode(name){
  for(const b of modeCards.children)b.setAttribute('aria-pressed',b.dataset.variant===name)
  variant.onchange()
 }
-for(const b of modeCards.children)b.onclick=()=>chooseMode(b.dataset.variant)
+for(const b of modeCards.querySelectorAll('[data-variant]'))b.onclick=()=>chooseMode(b.dataset.variant)
 chooseMode(Array.from(variant.options).find(o=>location.hash.split('/').includes(o.value))?.value||'Classic')
 locker.onclick=openStudio
 function openPanel(title){
@@ -51,8 +56,12 @@ records.onclick=()=>{
   title.textContent=a+'  '+wins+' – '+(games.length-wins)+'  '+b
   const summary=document.createElement('p')
   summary.textContent=(cpu?'Practice':'Online')+' · Goals '+[0,1].map(i=>games.reduce((n,r)=>n+r[i],0)).join(' – ')+' · '+Math.abs(streak)+(streak>0?streak===1?' win':' wins':streak===-1?' loss':' losses')+' in a row'+(margin>0?' · Best win by '+margin:'')
-  row.append(title,summary);inside.append(row)
+  row.append(title,summary)
+  const milestones=document.createElement('small')
+  milestones.textContent=[wins&&'★ First win',margin>=3&&'★ Dominant',wins>=10&&'★ Veteran',streak>=3&&'★ On fire'].filter(Boolean).join('   ')
+  row.append(milestones);inside.append(row)
  }
+ cloudPanel()
  inside.insertAdjacentHTML('beforeend','<p>'+(count?'':'Finish a match to start your record. ')+'Records stay in this browser. Use the same team names each time.</p>')
 }
 library.onclick=()=>{
@@ -64,15 +73,16 @@ library.onclick=()=>{
   button.textContent='▶  '+item.players[0].name+'  '+item.score.join(' – ')+'  '+item.players[1].name+'  ·  '+(item.players[0].rules?.mode||'Classic')+'  ·  '+new Date(item.date).toLocaleDateString()
   button.onclick=()=>watch(item)
   inside.append(button)
+  replayExtras(item)
  }
 }
-function watch(item){
+function watch(item,highlights=false){
  modal.close();watching=true
  lobby.hidden=true;game.hidden=false
  const original=players,old=state
  players=item.players
  const controls=document.querySelector('.controls'),oldTools=tools.hidden
- controls.hidden=tools.hidden=true
+ controls.hidden=tools.hidden=playbar.hidden=true
  const panel=document.createElement('div')
  panel.innerHTML='<button id=returnHome>← Replays</button> <button id=pauseFilm>Pause</button> <button id=nextShot>Next shot →</button>'
  game.append(panel)
@@ -83,7 +93,14 @@ function watch(item){
  }
  function load(){
   elapsed=0
-  shot=cursor<item.moves.length?shoot(state,item.moves[cursor]):null
+  do{
+   const move=item.moves[cursor]
+   if(!move){shot=null;break}
+   state=shapeFor(state,move[4])
+   shot=shoot(state,move)
+   if(!highlights||shot.goal>=0)break
+   state=shot.next;cursor++
+  }while(true)
   $('score').textContent=players[0].name+'  '+state.score.join(' – ')+'  '+players[1].name
   banner.textContent=shot?'REPLAY   /   Shot '+(cursor+1)+' of '+item.moves.length:'FULL TIME'
   if(!shot){paused=true;pauseFilm.textContent='Watch again'}
@@ -100,15 +117,16 @@ function watch(item){
  pauseFilm.onclick=()=>{if(!shot)start();paused=!paused;pauseFilm.textContent=paused?'Play':'Pause'}
  nextShot.onclick=advance
  returnHome.onclick=()=>{
-  cancelAnimationFrame(raf);panel.remove();controls.hidden=false;tools.hidden=oldTools
+  cancelAnimationFrame(raf);panel.remove();controls.hidden=playbar.hidden=false;tools.hidden=oldTools
   game.hidden=true;lobby.hidden=false;players=original;state=old;watching=false;library.click()
  }
  start();raf=requestAnimationFrame(frame)
 }
 let speechTimer
 function comment(shot){
+ if(localStorage.quiet==='yes')return
  const own=shot.goal>=0&&shot.goal!==state.turn
- const lines=own?['An outstanding contribution to the other team.','A bold approach to collaboration.']:
+ const lines=localStorage.commentary&&shot.goal>=0?[localStorage.commentary]:own?['An outstanding contribution to the other team.','A bold approach to collaboration.']:
  shot.goal>=0?['Learning objective achieved!','Straight into the meeting minutes.','That deserves a certificate.']:
  state.rules.mode==='Penalties'?['That one needs a follow-up session.']:
  shot.hits.length===0?['The ball has declined the invitation.','That could have been an email.']:

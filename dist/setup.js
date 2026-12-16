@@ -82,7 +82,7 @@ board.onlostpointercapture=()=>{drag=-1;localStorage[layout.length===11?'custom1
 
 // Compare direct shots and glancing contacts using the match physics.
 function computerMove(state){
- const balls=state.pieces.filter(p=>p.t===-1)
+ const balls=state.pieces.filter(p=>p.t===(['Snooker','Survival'].includes(state.rules.mode)&&state.pieces.some(p=>p.t===0)?0:-1))
  let best=-Infinity,move
  const count=state.layouts[0].length,level=difficulty.selectedIndex
  const offsets=[[0],[-20,0,20],[-25,-12,0,12,25],[-29,-21,-14,-7,0,7,14,21,29]][level]
@@ -96,7 +96,8 @@ function computerMove(state){
    const candidate=[i,Math.cos(angle)*power,Math.sin(angle)*power]
    const {next,goal}=shoot(state,candidate)
    const [target]=next.pieces
-   const value=goal===1?2000:goal===0?-2000:
+   const value=['Snooker','Survival'].includes(state.rules.mode)&&goal<0?
+    (next.score[1]-next.score[0])*1000-Math.hypot(next.pieces[i].x-450,next.pieces[i].y-250):goal===1?2000:goal===0?-2000:
     -Math.hypot(target.x-40,target.y-250)-.1*Math.hypot(next.pieces[i].x-target.x,next.pieces[i].y-target.y)+Math.random()*[200,90,40,0][level]
    if(value>best){best=value;move=candidate}
   }

@@ -21,7 +21,7 @@ function animateMini(){
 preview()
 $('close').onclick=()=>modal.close()
 help.onclick=()=>{
- inside.innerHTML='<h2>HOW TO PLAY</h2><p>1. Choose Vs Computer to practise, or choose a formation and press Ready to host a match and send the invite link to a friend. Host attacks right, guest attacks left. Choose 5 or 11 players per side. The PD Day Cup goes to the first team with five match wins. Press Escape to toggle notes.</p><p>2. Click one of your outlined discs, drag backwards and release to shoot. Pull farther for more power. Release near the centre to cancel.</p><p>3. Bank shots off the walls. Take one shot per turn. Own goals count. The host sets the goal target in Match rules. In Penalties drag your single shooter to take a kick against an automatic keeper.</p><p>Refresh or reopen your link in the same browser to resume within 24 hours, or seven days for the Cup.</p>'
+ inside.innerHTML='<h2>HOW TO PLAY</h2><p>1. Choose Vs Computer to practise, or choose a formation and press Ready to host a match and send the invite link to a friend. Host attacks right, guest attacks left. Choose 5 or 11 players per side. The PD Day Cup goes to the first team with five match wins. Press Escape to toggle notes.</p><p>2. Click one of your outlined discs, drag backwards and release to shoot. Pull farther for more power. Release near the centre to cancel.</p><p>3. Bank shots off the walls. Take one shot per turn. Own goals count. Choose All modes for Draft, Mystery and Power-ups. Hold Shift and move sideways to set spin. Use Settings to select badges, customise taunts and change visual effects. The host sets the goal target in Match rules. In Penalties drag your single shooter to take a kick against an automatic keeper.</p><p>Refresh or reopen your link in the same browser to resume within 24 hours, or seven days for the Cup.</p>'
  modal.showModal()
 }
 choose.onclick=()=>{
@@ -44,15 +44,15 @@ if(invite){modeCards.hidden=true;play.innerHTML='Join match <span>→</span>';hi
 let state=kickoff(),round=-1,index=0,seat,players=[],aim,busy=false,moving=false,online=false
 const ids=()=>players.map(p=>p.skin)
 const won=()=>winner(state)
-const ready=()=>online&&!moving&&players.length===2&&state.turn===seat&&won()<0
+const ready=()=>!waitingDive&&!picking&&online&&!moving&&players.length===2&&state.turn===seat&&won()<0
 function paint(){
  draw(state.pieces,ids().concat([skin===1?0:1]),ready()?seat:-1,aim)
 }
 let trajectoryEnabled=localStorage.trajectory!=='off'
-const showTrajectory=()=>trajectoryEnabled&&state.rules.guide!==0
+const showTrajectory=()=>!state.rules.hardcore&&twist(state)!=="No guide"&&trajectoryEnabled&&state.rules.guide!==0
 const trajectoryButton=$('trajectory')
 function updateTrajectory(){
- const locked=state.rules.guide===0
+ const locked=state.rules.guide===0||state.rules.hardcore||twist(state)==="No guide"
  trajectoryButton.disabled=locked
  trajectoryButton.textContent=locked?'Trajectory off (rules)':showTrajectory()?'Trajectory on':'Trajectory off'
  trajectoryButton.setAttribute('aria-pressed',String(showTrajectory()))
@@ -81,7 +81,7 @@ function display(votes){
  again.disabled=!!(votes&(1<<seat))
  again.textContent=again.disabled?'Requested ✓':votes?'Accept rematch':'Rematch'
  message.textContent=waiting?'Waiting for a friend…':won()>=0?(won()===seat?'You win!':players[won()].name+' wins!'):ready()?'Your turn · Attack '+(seat?'←':'→'):players[state.turn].name+' is aiming…'
- message.style.color=teamColor(seat);standings()
+ message.style.color=teamColor(seat);standings();updateControls()
 }
 function animate({frames,hits,goal,scorerBall},replay=false){
  return new Promise(resolve=>{
@@ -103,10 +103,27 @@ let localMatch
 function practiceTurn(action,data){
  if(action==='host'||action==='again'){
   const human=action==='host'?data:localMatch.players[0]
-  localMatch={history:action==='host'?[]:[...prior,data.winner],round:round+1,seat:0,votes:0,shots:[],players:[human,
+  localMatch={picks:[],shapes:{},started:new Date().toISOString(),last:new Date().toISOString(),history:action==='host'?[]:[...prior,data.winner],round:round+1,seat:0,votes:0,shots:[],players:[human,
    {name:'Computer',skin:human.skin===1?0:1,layout:formations[Math.floor(Math.random()*5)][2]}]}
- }else if(action==='shot')localMatch.shots.push([data.piece,data.x,data.y])
- else if(state.turn===1&&won()<0)localMatch.shots.push(computerMove(state))
+ }else if(action==='pick'){
+  localMatch.picks.push(data.pick)
+  const choices=Array.from({length:2*layout.length+4},(_,i)=>i).filter(i=>!localMatch.picks.includes(i))
+  localMatch.picks.push(choices.sort((i,j)=>card(j).power-card(i).power)[0])
+  localMatch.started=localMatch.last=new Date().toISOString()
+ }else if(action==='shape')localMatch.shapes[index]=[seat,data.preset]
+ else if(action==='dive'){localMatch.dive=data.choice;localMatch.defended=true}
+ else if(action==='timeout')localMatch.shots.push([0,0,0])
+ else if(action==='shot')localMatch.shots.push([data.piece,data.x,data.y,data.spin||0,null,localMatch.dive||0])
+ else if(state.turn===1&&won()<0){
+  const move=computerMove(state)
+  localMatch.shots.push([...move,0,null,localMatch.dive||0])
+ }
+ if(localMatch.shots.length>index||action==='host'||action==='again'){
+  localMatch.last=new Date().toISOString()
+  const next=(localMatch.round+localMatch.shots.length)%2
+  localMatch.defended=next===0;localMatch.dive=next===0?[-30,0,30][Math.floor(Math.random()*3)]:0
+ }
+ localMatch.now=new Date().toISOString()
  return localMatch
 }
 async function sync(action='read',data={}){
@@ -136,13 +153,16 @@ async function sync(action='read',data={}){
   if(round!==result.round){
    moves=[];resetStats();round=result.round;index=0;aim=null
   }
+  configure(result)
   if(!index)state=kickoff(round%2,[0,0],players.map(p=>p.layout),players[0].rules||{})
   while(index<result.shots.length){
    moving=true;aim=null
+   state=shapeFor(state,shapes[index])
    const shot=shoot(state,result.shots[index])
    countShot(shot)
-   moves.push(result.shots[index])
-   if(!resume){
+   moves.push([...result.shots[index].slice(0,3),result.shots[index][3]||0,shapes[index]||null,result.shots[index][5]||0])
+   if(shot.timeout)message.textContent='Time up · Turn skipped'
+   if(!resume&&!shot.timeout){
     message.textContent='Ball in play';tone(260)
     await animate(shot)
     comment(shot)
@@ -154,8 +174,10 @@ async function sync(action='read',data={}){
      await new Promise(r=>setTimeout(r,650))
     }
    }
-   state=shot.next;index++;moving=false
+   state=shot.next;index++;moving=false;curve.value=0
   }
+  state=shapeFor(state,shapes[index])
+  if(state.rules.minutes&&Date.now()+clockData.offset>=clockData.start+state.rules.minutes*60000)state.expired=true
   display(result.votes)
   if(won()>=0)archiveMatch()
  }catch(e){
@@ -164,7 +186,8 @@ async function sync(action='read',data={}){
   else {message.textContent='Reconnecting…';console.warn(e)}
  }finally{
   busy=false
-  if(!game.hidden&&(!practice||(state.turn===1&&won()<0))){clearTimeout(timer);timer=setTimeout(()=>sync(),1000)}
+  if(!game.hidden&&!picking&&practice)clearTimeout(timer)
+  if(!game.hidden&&(!practice||!picking&&!waitingDive&&(state.turn===1&&won()<0))){clearTimeout(timer);timer=setTimeout(()=>sync(),practice&&state.conceded===seat&&state.rules.tactics?5000:1000)}
  }
 }
 let timer
@@ -175,7 +198,7 @@ back.onclick=()=>{chooseMode(variant.value);setup.hidden=true;lobby.hidden=false
 lock.onclick=()=>{
  tone(440);lock.disabled=back.disabled=true
  localStorage.player=nick.value.trim()||(practice?'Player':invite?'Guest':'Host')
- sync(invite?'join':'host',{name:localStorage.player,skin,layout,rules:readRules(),design,badge:badge.value.toUpperCase(),color:kit.value,arena:arena.selectedIndex,series:series.value})
+ sync(invite?'join':'host',{name:localStorage.player,skin,layout,crest,rules:readRules(),design,badge:badge.value.toUpperCase(),color:kit.value,arena:arena.selectedIndex,series:series.value})
 }
 nick.onkeydown=e=>{if(e.key==='Enter')play.click()}
 copy.onclick=async()=>{
@@ -193,11 +216,11 @@ async function submit(action,data){
 again.onclick=()=>submit('again',{round,winner:won()})
 function point(e){
  const rect=pitch.getBoundingClientRect()
- return [(e.clientX-rect.left)*900/rect.width,(e.clientY-rect.top)*500/rect.height]
+ return groundPoint((e.clientX-rect.left)*900/rect.width,(e.clientY-rect.top)*500/rect.height)
 }
 pitch.onpointerdown=e=>{
  if(watching||!ready()||e.button!==0)return
- const [x,y]=point(e),piece=state.pieces.findIndex(p=>p.t===seat&&Math.hypot(p.x-x,p.y-y)<=30)
+ const [x,y]=point(e),piece=state.pieces.reduce((best,p,i)=>{const d=Math.hypot(p.x-x,p.y-y);return p.t===seat&&d<best.d?{i,d}:best},{i:-1,d:31}).i
  if(piece<0)return
  pitch.setPointerCapture(e.pointerId)
  aim={piece,p:state.pieces[piece],dx:0,dy:0}
@@ -205,6 +228,7 @@ pitch.onpointerdown=e=>{
 pitch.onpointermove=e=>{
  if(!aim)return
  const [x,y]=point(e)
+ if(e.shiftKey)curve.value=Math.max(-100,Math.min(100,(x-aim.p.x)*1.5))
  aim.dx=Math.round(aim.p.x-x);aim.dy=Math.round(aim.p.y-y);paint()
 }
 pitch.onpointercancel=()=>{aim=null;paint()}
@@ -212,7 +236,10 @@ pitch.onpointerup=e=>{
  if(!aim)return
  pitch.onpointermove(e)
  const {piece,dx:x,dy:y}=aim;aim=null;paint()
- if(!watching&&!notes.open&&ready()&&Math.hypot(x,y)>12)submit('shot',{round,index,piece,x,y})
+ if(!watching&&!notes.open&&ready()&&Math.hypot(x,y)>12){
+  const bonus=state.rules.pass&&shoot(state,[piece,x,y,+curve.value]).next.bonus
+  submit('shot',{round,index,piece,x,y,spin:+curve.value,bonus:!!bonus})
+ }
 }
 if(invite&&localStorage[room])sync()
 
@@ -234,7 +261,7 @@ function animateDiscs(ms){
   animateMini()
  }else if(!setup.hidden){
   drawSetup(board,layout)
- }else if(!moving&&!aim&&players.length){
+ }else if(!picking&&!moving&&!aim&&players.length){
   paint()
  }
 }

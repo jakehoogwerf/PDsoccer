@@ -52,3 +52,48 @@ for(const n of [5,11]){
   assert.equal(engine.winner(engine.kickoff(0,score,layouts,pens,attempts)),win)
  }
 }
+
+// V4 deterministic rules, extras and clock.
+const team=[[80,250],[180,120],[180,380],[340,190],[340,310]]
+const start=(mode,options={})=>engine.kickoff(0,[0,0],[team,team],{mode,...options})
+for(const mode of ['Draft','Power-ups','Mystery','Golden Goal','Bank Shots','Comeback','Survival','Snooker','Crossbar']){
+ const s=start(mode,{spin:true,seed:5})
+ const roll=()=>engine.shoot(s,[4,140,30,70]).next
+ assert.deepEqual(roll(),roll())
+}
+const normal=start('Classic',{spin:true})
+assert.notEqual(engine.shoot(normal,[4,145,0,100],10).next.pieces[4].y,190)
+assert.equal(engine.shoot(normal,[0,0,0]).next.turn,1)
+const pass=start('Classic',{pass:true})
+Object.assign(pass.pieces[4],{x:370,y:250})
+Object.assign(pass.pieces[5],{x:540,y:250})
+const passed=engine.shoot(pass,[4,145,0],45)
+assert.equal(passed.next.bonus,true)
+assert.equal(passed.next.turn,0)
+const foul=start('Classic',{fouls:true})
+Object.assign(foul.pieces[6],{x:410,y:190})
+assert(engine.shoot(foul,[4,145,0],12).next.freeKick)
+const out=start('Survival')
+Object.assign(out.pieces[1],{x:70,y:110})
+assert.equal(engine.shoot(out,[1,-145,0]).next.score[1],1)
+const pocket=start('Snooker')
+Object.assign(pocket.pieces[1],{x:64,y:90})
+assert.equal(engine.shoot(pocket,[1,0,-145]).next.score[1],1)
+const draft=start('Draft',{picks:[2,3,4,5]})
+assert.equal(engine.attributes(draft,1).name,'Comet')
+assert.equal(engine.attributes(draft,6).name,'Drift')
+const timed=start('Classic',{minutes:3})
+timed.score=[5,4]
+assert.equal(engine.winner(timed),-1)
+timed.expired=true
+assert.equal(engine.winner(timed),0)
+assert.equal(engine.winner({...timed,score:[5,5]}),-1)
+for(let seed=0;seed<8;seed++){
+ const power=start('Power-ups',{seed})
+ const item=engine.pickup(power)
+ Object.assign(power.pieces[4],{x:item.x,y:item.y})
+ const charged=engine.shoot(power,[4,100,0],1).next
+ assert.equal(charged.buffs[0],item.name)
+ charged.turn=0
+ assert(engine.shoot(charged,[4,100,0],20).next)
+}
