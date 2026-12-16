@@ -198,7 +198,7 @@ back.onclick=()=>{chooseMode(variant.value);setup.hidden=true;lobby.hidden=false
 lock.onclick=()=>{
  tone(440);lock.disabled=back.disabled=true
  localStorage.player=nick.value.trim()||(practice?'Player':invite?'Guest':'Host')
- sync(invite?'join':'host',{name:localStorage.player,skin,layout,crest,rules:readRules(),design,badge:badge.value.toUpperCase(),color:kit.value,arena:arena.selectedIndex,series:series.value})
+ sync(invite?'join':'host',{name:localStorage.player,skin,layout,crest,tags:arena.selectedIndex===0?wallTags():null,rules:readRules(),design,badge:badge.value.toUpperCase(),color:kit.value,arena:arena.selectedIndex,series:series.value})
 }
 nick.onkeydown=e=>{if(e.key==='Enter')play.click()}
 copy.onclick=async()=>{
@@ -216,7 +216,7 @@ async function submit(action,data){
 again.onclick=()=>submit('again',{round,winner:won()})
 function point(e){
  const rect=pitch.getBoundingClientRect()
- return groundPoint((e.clientX-rect.left)*900/rect.width,(e.clientY-rect.top)*500/rect.height)
+ return groundPoint((e.clientX-rect.left)*1000/rect.width,(e.clientY-rect.top)*570/rect.height)
 }
 pitch.onpointerdown=e=>{
  if(watching||!ready()||e.button!==0)return

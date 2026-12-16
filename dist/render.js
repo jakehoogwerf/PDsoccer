@@ -138,59 +138,21 @@ function posterFront(id){
  c.shadowBlur=42;c.shadowColor='#9272ff';ball(c,1022,808,143);c.shadowBlur=0
 }
 const lime='#baff39',purple='#bf86ff'
-// Oblique camera. Invert the ground plane projection for pointer input.
-function groundPoint(x,y){
- if(localStorage.flat==='yes')return [x,y]
- const depth=(y-250)/(.86+.00032*(y-250))
- return [450+(x-450)*(1+.00032*depth),250+depth]
-}
+function groundPoint(x,y){return [x-50,y-35]}
 function draw(pieces,ids,turn,aim,replay,previous,net=0){
- const width=goalSize(state),tilt=localStorage.flat!=="yes"&&!replay
- const c=pitch.getContext('2d');c.setTransform(2,0,0,2,0,0)
- c.fillStyle='#090b1a';c.fillRect(0,0,900,500)
- // Perspective camera with depth measured along the pitch.
- function project(x,y,z=0){
-  if(tilt){
-   const scale=1/(1+.00032*(y-250)-.00056*z)
-   return [450+(x-450)*scale,250+(.86*(y-250)-.51*z)*scale,scale]
-  }
-  if(!replay)return [x,y,1]
-  let d=(x-replay.x)*replay.dir,s=700/(700+d*.72)
-  return [450+(y-replay.y)*s*replay.dir,265-(d*.52+z)*s,s]
- }
- function line(points,color='#8d80da88',w=2){path(c,color,points.map(p=>project(...p)),w)}
- if(!replay){
-  for(let i=0;i<140;i++){
-   const glow=.25+.6*(.5+.5*Math.sin(i*134+discTime*4))
-   circle(c,42+i*5.86,i%2?9:490,i%19===0?3:1.6,'rgba(161,183,255,'+glow+')')
-  }
- }
- const field=[[40,24],[860,24],[860,476],[40,476],[40,24]]
- const [venue,turf,gridColor,lineColor]=venues[players[0]?.arena||0]
- if(tilt){
-  for(const z of [-18,-10,0])line(field.map(([x,y])=>[x,y,z]),z===-18?'#27243b':z===-10?'#090913':'#48436b',11)
-  c.save();c.font='14px title';c.textAlign='center';c.fillStyle='#c5c1ff'
-  c.fillText(localStorage.adText||players.map(p=>p.name).join('   /   ')+'     •     '+venue.toUpperCase(),450,473)
-  c.restore()
- }
- path(c,turf,field.map(p=>project(...p)))
- for(let x=40;x<=860;x+=41)line([[x,24],[x,476]],gridColor,1)
- for(let y=24;y<=476;y+=41)line([[40,y],[860,y]],gridColor,1)
- if(venue==='Zero Gravity')for(let i=0;i<95;i++)circle(c,44+(i*317)%808,30+(i*i*47)%440,.85,'#fffe')
- if(venue==='Staffroom Showdown'||venue==='Frozen Fortress')for(let x=40;x<820;x+=82)path(c,'#ffffff09',[[x,24],[x+41,24],[x+41,476],[x,476]].map(p=>project(...p)))
- if(tilt){
-  c.save();c.beginPath();field.forEach(p=>{const [x,y]=project(...p);c.lineTo(x,y)});c.clip()
-  for(const x of [120,780]){
-   const glow=c.createRadialGradient(x,44,4,x,44,350)
-   glow.addColorStop(0,'#e9faff35');glow.addColorStop(1,'#e9faff00')
-   c.fillStyle=glow;c.fillRect(0,0,900,500)
-  }
-  c.restore()
- }
- line(field,lineColor);line([[450,24],[450,476]])
- line(Array.from({length:81},(_,i)=>[450+79*Math.sin(i*Math.PI/40),250+79*Math.cos(i*Math.PI/40)]))
- for(const [x,k,color] of [[40,1,teamColor(0)],[860,-1,teamColor(1)]]){
-  c.shadowColor=color;c.shadowBlur=14
+ const width=goalSize(state)
+ const c=pitch.getContext('2d');c.setTransform(2,0,0,2,100,70)
+ const id=players[0]?.arena||0
+ const [venue,turf,lineColor,accent]=venues[id]
+ stadium(c,id,players[0]?.tags||defaultTags)
+ function line(points,color=lineColor,w=2){path(c,color,points,w)}
+ function project(x,y){return [x,y,1]}
+ line([[450,24],[450,476]])
+ circle(c,450,250,79,lineColor,2)
+ circle(c,450,250,3,lineColor)
+ for(const [x,k,color] of [[40,1,id===2?'#00f3ff':lineColor],[860,-1,id===2?'#ff35d9':lineColor]]){
+  c.shadowColor=color;c.shadowBlur=id===2?16:0
+  const paint=id===0?accent:color
   line([[x,250-width],[x,24],[450,24]],color,3);line([[x,250+width],[x,476],[450,476]],color,3)
   line([[x,250-width],[x-32*k,250-width],[x-32*k,250+width],[x,250+width]],color,4)
   for(let j=258-width;j<250+width;j+=9){
@@ -198,7 +160,10 @@ function draw(pieces,ids,turn,aim,replay,previous,net=0){
    line([[x,j],[x-(15+bend)*k,j+(250-j)*bend*.012],[x-32*k,j]],color+'aa',1)
   }
   for(let j=1;j<=3;j++)line([[x-8*j*k,250-width],[x-(8*j+(net*k>0?Math.abs(net):0))*k,250],[x-8*j*k,250+width]],color+'aa',1)
-  c.shadowBlur=0;line([[x,120],[x+127*k,120],[x+127*k,380],[x,380]])
+  line([[x,120],[x+127*k,120],[x+127*k,380],[x,380]],paint)
+  line([[x,167],[x+53*k,167],[x+53*k,333],[x,333]],paint)
+  circle(c,x+97*k,250,3,paint)
+  c.shadowBlur=0
  }
  if(state.rules.mode==='Snooker')for(const x of [55,450,845])for(const y of [39,461]){
   const [a,b]=project(x,y)
@@ -208,7 +173,7 @@ function draw(pieces,ids,turn,aim,replay,previous,net=0){
   const x=state.turn?40:860,y=targetY(state),r=targetRadius(state)
   line([[x,y-r],[x,y+r]],'#ffda44',12)
  }
- if(!replay&&state.rules.mode==='Power-ups'){
+ if(state.rules.mode==='Power-ups'){
   const item=pickup(state);[item.x,item.y]=project(item.x,item.y)
   circle(c,item.x,item.y,22+Math.sin(discTime*4)*3,'#ffda4455')
   circle(c,item.x,item.y,19,'#ffda44',3)
@@ -228,11 +193,11 @@ function draw(pieces,ids,turn,aim,replay,previous,net=0){
   line([[old.x,old.y],[p.x,p.y]],tint+'44',p.r)
   line([[old.x,old.y],[p.x,p.y]],tint+'99',3)
  })
- for(const p of pieces.slice().sort((a,b)=>replay?(b.x-a.x)*replay.dir:0)){
+ for(const p of pieces){
   if(p.t===-2)continue
   let [x,y,s]=project(p.x,p.y,p.r*.5)
   if(s<=0||s>4)continue
-  if(tilt){
+  {
    const [bx,by]=project(p.x,p.y)
    c.beginPath();c.ellipse(bx+3,by+3,p.r*s,p.r*s*.82,0,0,7)
    c.fillStyle='#020312a8';c.fill()
@@ -246,23 +211,17 @@ function draw(pieces,ids,turn,aim,replay,previous,net=0){
   const color=teamColor(p.t)
   if(turn===p.t)circle(c,x,y,(p.r+5)*s,color,1.5)
   const index=pieces.indexOf(p),person=attributes(state,index)
-  const depth=tilt
-  if(depth){
+  {
    circle(c,x,y+4,p.r*s,'#070716ad')
    circle(c,x,y+2,p.r*s,color)
   }
-  disc(c,x,y,p.r*s,ids[p.t],replay?.64:tilt?.86:1,0,color,players[p.t]?.badge,players[p.t]?.design)
+  disc(c,x,y,p.r*s,ids[p.t],1,0,color,players[p.t]?.badge,players[p.t]?.design)
   drawCrest(c,x,y,p.r*s,players[p.t]?.crest)
   if(person.name&&!replay){
    c.save();c.fillStyle='white';c.font='11px body';c.textAlign='center';c.fillText(person.name,x,y+p.r+13);c.restore()
   }
  }
- if(!replay&&tilt){
-  for(const side of [-1,1]){
-   const x=450+side*(300+80*Math.sin(discTime*.55))
-   path(c,'#f4faff0a',[[450+side*330,6],[x-80,310],[x+80,310]])
-  }
- }
+ if(replay)labelReplay(c)
  const weather=localStorage.weather
  if(weather==='Rain'||weather==='Snow')for(let i=0;i<95;i++){
   const x=(i*137+discTime*25)%900,y=(i*93+discTime*(weather==='Rain'?355:47))%500
@@ -282,13 +241,19 @@ function draw(pieces,ids,turn,aim,replay,previous,net=0){
    }
   }
   if(length>12){
-   c.fillStyle='#414157';c.fillRect(360,483,180,9)
-   c.fillStyle=length>120?'#ff5964':length>80?'#ffcc50':lime;c.fillRect(360,483,180*length/145,9)
+   c.fillStyle='#414157';c.fillRect(360,525,180,9)
+   c.fillStyle=length>120?'#ff5964':length>80?'#ffcc50':lime;c.fillRect(360,525,180*length/145,9)
   }
   const [px,py,k]=project(p.x,p.y,p.r*.5)
-  c.save();c.translate(px,py);c.scale(k,tilt?k*.86:k);c.rotate(a)
+  c.save();c.translate(px,py);c.rotate(a)
   path(c,'#fff9',[[-26,0],[-length,0]],2)
   path(c,lime,[[27,-4],[27+length,-4],[27+length,-10],[45+length,0],[27+length,10],[27+length,4],[27,4]])
   c.restore()
  }
+}
+
+function labelReplay(c){
+ c.save();c.fillStyle='#11152a';c.fillRect(382,26,136,24)
+ c.font='16px title';c.textAlign='center';c.fillStyle='white'
+ c.fillText('SLOW MOTION',450,44);c.restore()
 }

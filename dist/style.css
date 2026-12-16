@@ -115,3 +115,11 @@ nav button,#matchRules button{padding:10px 4px;font-size:15px;color:#e6deff;back
 #options4 input{margin-top:5px;padding:8px}
 #modeCards button{overflow-wrap:anywhere}
 #game #score span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@font-face{font-family:Marker;src:url(fonts/marker.ttf)}
+#tagInputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#tagInputs input{padding:9px;margin-top:4px}
+#wallEdit{color:#ffcc66}
+#setup #lock{width:42%}
+#score{background:linear-gradient(#252a42,#0b0e1e);border:1px solid #797a96;border-radius:12px;width:fit-content;max-width:100%;margin:4px auto;padding:2px 22px;font-size:25px}
+#saveTags{background:var(--green);color:#131424}
+#pitch{border-radius:10px;box-shadow:0 12px 35px #04030b77}

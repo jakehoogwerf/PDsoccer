@@ -46,6 +46,7 @@ function prepare(vsCPU){
  lobby.hidden=true;setup.hidden=false
  setup.style.setProperty('--team',invite?purple:lime)
  mode.textContent=practice?'VS COMPUTER':invite?'GUEST · ATTACK LEFT':'HOST · READY TO CREATE INVITE'
+ wallEdit.hidden=!!invite||arena.selectedIndex!==0
  matchRules.hidden=!!invite
  difficulty.parentElement.hidden=!practice
  for(const el of [squad,arena,series])el.parentElement.hidden=!!invite

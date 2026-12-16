@@ -142,7 +142,7 @@ prefs.onclick=()=>{
  <canvas id=crestPreview width=96 height=96></canvas><button id=clearBadge>Remove badge</button>
  <label>Goal commentary<input id=personalLine maxlength=90 placeholder="That deserves a coffee!"></label>
  <label>Quick taunt<input id=personalTaunt maxlength=24 placeholder="Back to the staffroom!"></label>
- <label><input id=depthFx type=checkbox> 3D stadium</label>
+ <button id=editWall>Street graffiti</button>
  <label><input id=speech type=checkbox> Commentary</label>
  <label>Wheel choices, comma separated<input id=chores maxlength=160></label>
  <label>Weather<select id=weather><option>Clear<option>Rain<option>Snow</select></label>
@@ -184,7 +184,7 @@ prefs.onclick=()=>{
   }catch{alert('Choose a valid PNG, JPEG or WebP image.')}finally{button.disabled=false}
  }
  clearBadge.onclick=()=>{selected='';c.clearRect(0,0,96,96);flagList.selectedIndex=0}
- depthFx.checked=localStorage.flat!=='yes';speech.checked=localStorage.quiet!=='yes'
+ editWall.onclick=editTags;speech.checked=localStorage.quiet!=='yes'
  personalLine.value=localStorage.commentary||'';personalTaunt.value=localStorage.taunt||''
  chores.value=localStorage.tasks||'Coffee run,Bring snacks,Choose the next arena,Refill water bottles'
  weather.value=localStorage.weather||'Clear'
@@ -195,7 +195,7 @@ prefs.onclick=()=>{
  savePrefs.onclick=()=>{
   localStorage.crest=crest=selected
   localStorage.commentary=personalLine.value;localStorage.taunt=personalTaunt.value
-  localStorage.flat=depthFx.checked?'no':'yes';localStorage.quiet=speech.checked?'no':'yes'
+  localStorage.quiet=speech.checked?'no':'yes'
   localStorage.weather=weather.value;localStorage.ballStyle=ballStyle.value;localStorage.adText=adText.value
   localStorage.escapeView=escapeView.value
   localStorage.tasks=chores.value;localStorage.endTime=meeting.value

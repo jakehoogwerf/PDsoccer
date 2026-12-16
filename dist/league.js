@@ -1,11 +1,3 @@
-const venues=[
- ['Neon District','#191936','#353366','#8d80da'],
- ['Frozen Fortress','#123853','#255776','#96eaff'],
- ['Inferno','#451522','#692031','#ff9460'],
- ['Miami Nights','#32104c','#692568','#ff87db'],
- ['Zero Gravity','#080d23','#182043','#8caffa'],
- ['Staffroom Showdown','#214138','#36574a','#ffdc94']
-]
 for(const [name] of venues)arena.add(new Option(name))
 squad.onchange=()=>prepare(practice)
 kit.value=localStorage.kit||(location.hash?'#bf86ff':'#baff39')
@@ -129,4 +121,4 @@ document.addEventListener('keydown',e=>{
 })
 badge.value=localStorage.badge||''
 badge.oninput=()=>{localStorage.badge=badge.value;drawSetup(board,layout)}
-arena.onchange=()=>drawSetup(board,layout)
+arena.onchange=()=>{wallEdit.hidden=!!invite||arena.selectedIndex!==0;drawSetup(board,layout)}

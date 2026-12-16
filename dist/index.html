@@ -23,10 +23,10 @@
 <button id=choose> <canvas id=mini width=120 height=120></canvas><div><small>ANIMATED DISC</small><br><span id=chosen></span></div><b>Change　›</b></button>
 </section>
 <section hidden id=setup><div><small id=mode></small><h2>CHOOSE YOUR FORMATION</h2><div id=options><label>Squad<select id=squad><option value=5>5-a-side<option value=11>11-a-side</select></label><label>Competition<select id=series><option value=1>Single game<option value=3>Best of 3<option value=5>Best of 5<option value=7>Best of 7<option value=cup>PD Day Cup</select></label><label>Arena<select id=arena></select></label><label>Computer<select id=difficulty><option>Easy<option selected>Medium<option>Hard<option>Nightmare</select></label><label>Team colour<input id=kit type=color value="#baff39"></label><label>Disc initials<input id=badge maxlength=2 placeholder="Use logo"></label></div><div id=matchRules><label>Mode<select id=variant><option>Classic<option>Elimination<option>Chaos<option>Penalties<option>Draft<option>Power-ups<option>Mystery<option>Golden Goal<option>Bank Shots<option>Comeback<option>Survival<option>Snooker<option>Crossbar</select></label>
-<button id=customRules>Match rules ⚙</button></div><div id=presets></div><p>Drag any disc to customise your starting positions.</p><button id=back>Back</button> <button id=lock>Ready ✓</button></div><canvas width=900 height=1000 id=board></canvas></section>
+<button id=customRules>Match rules ⚙</button></div><div id=presets></div><p>Drag any disc to customise your starting positions.</p><button id=wallEdit>Graffiti ✎</button> <button id=back>Back</button> <button id=lock>Ready ✓</button></div><canvas width=900 height=1000 id=board></canvas></section>
 <section id=game hidden>
 <div id=draftPanel hidden></div><div id=banner></div><div id=score></div>
-<div id=matchInfo></div><canvas id=pitch width=1800 height=1000></canvas>
+<div id=matchInfo></div><canvas id=pitch width=2000 height=1140></canvas>
 <div class=controls><button id=leave>← Leave</button><strong id=status></strong><button id=again hidden>Rematch</button><button id=copy>Copy invite</button></div>
 <div id=playbar>
 <label id=curveBox>Curve <input id=curve type=range min=-100 max=100 value=0></label>
@@ -57,4 +57,4 @@
 <p>Elimination removes one disc per goal conceded, until the squad runs out. Chaos adds a second ball. Penalties use five kicks each, then sudden death. A pass from your disc via the ball to a teammate earns one bonus shot. Hitting an opponent before the ball gives them a boosted free kick.</p>
 <button id=saveRules>Done</button></dialog>
 <dialog id=modal><button id=close aria-label=Close>×</button><div id=inside></div></dialog>
-<script src=engine.js></script><script src=render.js></script><script src=studio.js></script><script src=config.js></script><script src=setup.js></script><script src=league.js></script><script src=club.js></script><script src=season.js></script><script src=app.js></script></html>
+<script src=engine.js></script><script src=render.js></script><script src=studio.js></script><script src=config.js></script><script src=arenas.js></script><script src=setup.js></script><script src=league.js></script><script src=club.js></script><script src=season.js></script><script src=app.js></script></html>

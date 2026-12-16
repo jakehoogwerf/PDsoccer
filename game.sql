@@ -65,6 +65,8 @@ begin
      'symbol',least(5,greatest(0,(data#>>'{design,symbol}')::int)),
      'effect',least(3,greatest(0,(data#>>'{design,effect}')::int)),
      'speed',least(3,greatest(1,(data#>>'{design,speed}')::int))),
+   'tags',case when action='host' and jsonb_typeof(data->'tags')='array' and data#>>'{tags,3}' is not null then
+     jsonb_build_array(left(data#>>'{tags,0}',16),left(data#>>'{tags,1}',24),left(data#>>'{tags,2}',16),left(data#>>'{tags,3}',24)) end,
    'crest',case when length(data->>'crest')<12000 and left(data->>'crest',23)='data:image/jpeg;base64,' then data->>'crest' end,
    'badge',upper(left(data->>'badge',2)),
    'color',case when data->>'color' ~ '^#[0-9a-fA-F]{6}$' then data->>'color' end);
