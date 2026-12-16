@@ -18,7 +18,7 @@ function gradient(c,...colors){
  const g=c.createLinearGradient(-100,-100,90,80)
  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
 }
-function disc(c,x,y,r,id,squash=1,angle=0,team){
+function disc(c,x,y,r,id,squash=1,angle=0,team,letters){
  const [,ink,logo]=skins[id],rim=team||ink
  c.save();c.translate(x,y);c.rotate(angle);c.scale(r/100,r/100*squash)
  c.shadowColor=rim;c.shadowBlur=r*.24
@@ -29,7 +29,9 @@ function disc(c,x,y,r,id,squash=1,angle=0,team){
  circle(c,0,0,89,'#080919');circle(c,0,0,83,gradient(c,'#646785','#17182e','#080919','#363856'))
  circle(c,0,0,81,ink,1)
  for(let i=0;i<48;i++){c.rotate(Math.PI/24);path(c,ink,[[0,74],[0,i%4?77:80]],1)}
- c.shadowColor=ink;c.shadowBlur=r*.12;c.fillStyle=gradient(c,'white',ink,ink);c.fill(new Path2D(logo))
+ c.shadowColor=ink;c.shadowBlur=r*.12;c.fillStyle=gradient(c,'white',ink,ink);if(letters){
+  c.font='82px title';c.textAlign='center';c.fillText(letters,0,28,126)
+ }else c.fill(new Path2D(logo))
  c.shadowBlur=0;c.beginPath();c.arc(0,0,87,3.45,5.7);c.strokeStyle='#ffffff88';c.lineWidth=1.5;c.stroke()
  c.restore()
 }
@@ -97,12 +99,15 @@ function draw(pieces,ids,turn,aim,replay){
  }
  function line(points,color='#8d80da88',w=2){path(c,color,points.map(p=>project(...p)),w)}
  const field=[[40,24],[860,24],[860,476],[40,476],[40,24]]
- path(c,'#191936',field.map(p=>project(...p)))
- for(let x=40;x<=860;x+=41)line([[x,24],[x,476]],'#27284b',1)
- for(let y=24;y<=476;y+=41)line([[40,y],[860,y]],'#27284b',1)
- line(field);line([[450,24],[450,476]])
+ const [venue,turf,gridColor,lineColor]=venues[players[0]?.arena||0]
+ path(c,turf,field.map(p=>project(...p)))
+ for(let x=40;x<=860;x+=41)line([[x,24],[x,476]],gridColor,1)
+ for(let y=24;y<=476;y+=41)line([[40,y],[860,y]],gridColor,1)
+ if(venue==='Zero Gravity')for(let i=0;i<95;i++)circle(c,44+(i*317)%808,30+(i*i*47)%440,.85,'#fffe')
+ if(venue==='Staffroom Showdown'||venue==='Frozen Fortress')for(let x=40;x<820;x+=82)path(c,'#ffffff09',[[x,24],[x+41,24],[x+41,476],[x,476]].map(p=>project(...p)))
+ line(field,lineColor);line([[450,24],[450,476]])
  line(Array.from({length:81},(_,i)=>[450+79*Math.sin(i*Math.PI/40),250+79*Math.cos(i*Math.PI/40)]))
- for(const [x,k,color] of [[40,1,lime],[860,-1,purple]]){
+ for(const [x,k,color] of [[40,1,teamColor(0)],[860,-1,teamColor(1)]]){
   c.shadowColor=color;c.shadowBlur=14
   line([[x,172],[x,24],[450,24]],color,3);line([[x,328],[x,476],[450,476]],color,3)
   line([[x,172],[x-32*k,172],[x-32*k,328],[x,328]],color,4)
@@ -113,12 +118,22 @@ function draw(pieces,ids,turn,aim,replay){
   let [x,y,s]=project(p.x,p.y,p.r*.5)
   if(s<=0||s>4)continue
   if(p.t<0){ball(c,x,y,p.r*s);continue}
-  const color=p.t?purple:lime
-  if(turn===p.t)circle(c,x,y,29,color,1.5)
-  disc(c,x,y,p.r*s,ids[p.t],replay?.64:1,0,color)
+  const color=teamColor(p.t)
+  if(turn===p.t)circle(c,x,y,p.r+5,color,1.5)
+  disc(c,x,y,p.r*s,ids[p.t],replay?.64:1,0,color,players[p.t]?.badge)
  }
  if(aim){
   const {p,dx,dy}=aim,a=Math.atan2(dy,dx),length=Math.min(145,Math.hypot(dx,dy))
+  if(length>12){
+   const {frames}=shoot(state,[aim.piece,dx,dy],290)
+   for(let j=0;j<frames.length;j+=6){
+    const ball=frames[j][0],disc=frames[j][aim.piece]
+    circle(c,disc.x,disc.y,2,'#ffffff99')
+    if(ball.x!==state.pieces[0].x||ball.y!==state.pieces[0].y)circle(c,ball.x,ball.y,3,'#ffd464')
+   }
+   c.fillStyle='#414157';c.fillRect(360,483,180,9)
+   c.fillStyle=length>120?'#ff5964':length>80?'#ffcc50':lime;c.fillRect(360,483,180*length/145,9)
+  }
   c.save();c.translate(p.x,p.y);c.rotate(a)
   path(c,'#fff9',[[-26,0],[-length,0]],2)
   path(c,lime,[[27,-4],[27+length,-4],[27+length,-10],[45+length,0],[27+length,10],[27+length,4],[27,4]])

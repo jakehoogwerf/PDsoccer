@@ -1,17 +1,17 @@
 function kickoff(turn=0,score=[0,0],layouts=[]){
  const pieces=[{x:450,y:250,r:13,t:-1}]
- for(let t=0;t<2;t++)for(let [x,y] of layouts[t]||[[87,250],[218,124],[218,376],[346,192],[346,308]])pieces.push({x:t?900-x:x,y,r:24,t})
+ for(let t=0;t<2;t++)for(let [x,y] of layouts[t]||[[87,250],[218,124],[218,376],[346,192],[346,308]])pieces.push({x:t?900-x:x,y,r:layouts[0]?.length===11?17:24,t})
  return {pieces,turn,score,layouts}
 }
 // Fixed time steps keep a shot independent of browser frame rate.
-function shoot(state,[index,dx,dy]){
+function shoot(state,[index,dx,dy],limit=1200){
  const frames=[],hits=[],pieces=state.pieces.map(p=>({...p,u:0,v:0}))
  const moving=pieces[index],score=state.score.slice()
  if(!moving||moving.t!==state.turn||!Number.isFinite(Math.hypot(dx,dy)))throw Error('Invalid shot')
  const scale=6/Math.max(145,Math.hypot(dx,dy))
  moving.u=dx*scale;moving.v=dy*scale
  let goal=-1
- for(let tick=0;tick<1200;tick++){
+ for(let tick=0;tick<limit;tick++){
   let speed=0
   for(const p of pieces){
    p.x+=p.u;p.y+=p.v
@@ -26,7 +26,8 @@ function shoot(state,[index,dx,dy]){
    }
    if(gap&&(p.x<40||p.x>860))goal=+(p.x<40)
   }
-  for(let i=0;i<pieces.length;i++)for(const b of pieces.slice(i+1)){
+  for(let i=0;i<pieces.length;i++)for(let j=i+1;j<pieces.length;j++){
+   const b=pieces[j];if(Math.abs(b.x-pieces[i].x)>48||Math.abs(b.y-pieces[i].y)>48)continue
    const a=pieces[i],x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||.001,over=a.r+b.r-d
    if(over<=0)continue
    const relative=((a.u-b.u)*x+(a.v-b.v)*y)/d

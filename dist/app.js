@@ -1,9 +1,9 @@
 const $=id=>document.getElementById(id)
-const message=$('status'),invite=location.hash.slice(1),base=location.href.split('#')[0]
+const message=$('status'),invite=location.hash.slice(1).split('/')[0],base=location.href.split('#')[0]
 let skin=Number(localStorage.disc)||0, audio, muted=localStorage.muted==='true'
 function soundLabel(){sound.textContent=muted?'♫　Off':'♫　On'}
 function tone(f,d=.1,delay=0){
- if(muted)return
+ if(muted||notes.open)return
  audio??=new AudioContext()
  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay
  o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d)
@@ -18,7 +18,7 @@ function preview(){
 preview()
 $('close').onclick=()=>modal.close()
 help.onclick=()=>{
- inside.innerHTML='<h2>HOW TO PLAY</h2><p>1. Choose Vs Computer to practise, or choose a formation and press Ready to host a match and send the invite link to a friend. The host plays lime and attacks right. Purple attacks left.</p><p>2. Click one of your outlined discs, drag backwards and release to shoot. Pull farther for more power. Release near the centre to cancel.</p><p>3. Bank shots off the walls. Take one shot per turn. Own goals count. First to 3 wins!</p><p>Refresh or reopen your link in the same browser to resume within 24 hours.</p>'
+ inside.innerHTML='<h2>HOW TO PLAY</h2><p>1. Choose Vs Computer to practise, or choose a formation and press Ready to host a match and send the invite link to a friend. Host attacks right, guest attacks left. Choose 5 or 11 players per side. The PD Day Cup goes to the first team with five match wins. Press Escape to toggle notes.</p><p>2. Click one of your outlined discs, drag backwards and release to shoot. Pull farther for more power. Release near the centre to cancel.</p><p>3. Bank shots off the walls. Take one shot per turn. Own goals count. First to 3 wins!</p><p>Refresh or reopen your link in the same browser to resume within 24 hours, or seven days for the Cup.</p>'
  modal.showModal()
 }
 choose.onclick=()=>{
@@ -49,7 +49,7 @@ function display(votes){
  $('score').replaceChildren()
  for(const i of [0,1]){
   const el=document.createElement('span')
-  el.style.color=i?purple:lime
+  el.style.color=teamColor(i)
   el.textContent=(players[i]?.name||'Waiting…')+(i===seat?' (you)':'')
   if(i)$('score').append(state.score.join('  :  '))
   $('score').append(el)
@@ -60,7 +60,7 @@ function display(votes){
  again.disabled=!!(votes&(1<<seat))
  again.textContent=again.disabled?'Requested ✓':votes?'Accept rematch':'Rematch'
  message.textContent=waiting?'Waiting for a friend…':won()>=0?(won()===seat?'You win!':players[won()].name+' wins!'):ready()?'Your turn · Attack '+(seat?'←':'→'):players[state.turn].name+' is aiming…'
- message.style.color=seat?purple:lime
+ message.style.color=teamColor(seat);standings()
 }
 function animate({frames,hits,goal},replay=false){
  return new Promise(resolve=>{
@@ -69,7 +69,7 @@ function animate({frames,hits,goal},replay=false){
   function step(t){
    let i=Math.min(frames.length-1,offset+Math.floor((t-start)*(replay?.12:.24)))
    if(i<0)i=0
-   if(!replay&&hits.some(h=>h>last&&h<=i))tone(165,.075)
+   if(!replay&&hits.some(h=>h>last&&h<=i))tone(130+Math.random()*150,.12)
    last=i
    const ball=frames[i][0]
    draw(frames[i],ids(),-1,null,replay?{x:ball.x,y:ball.y,dir:goal?-1:1}:null)
@@ -82,7 +82,7 @@ let localMatch
 function practiceTurn(action,data){
  if(action==='host'||action==='again'){
   const human=action==='host'?data:localMatch.players[0]
-  localMatch={round:round+1,seat:0,votes:0,shots:[],players:[human,
+  localMatch={history:action==='host'?[]:[...prior,data.winner],round:round+1,seat:0,votes:0,shots:[],players:[human,
    {name:'Computer',skin:human.skin===1?0:1,layout:formations[Math.floor(Math.random()*5)][2]}]}
  }else if(action==='shot')localMatch.shots.push([data.piece,data.x,data.y])
  else if(state.turn===1&&won()<0)localMatch.shots.push(computerMove(state))
@@ -104,24 +104,28 @@ async function sync(action='read',data={}){
   if(resume){
    if(!practice){
    localStorage[room]=ticket
-   history.replaceState(null,'','#'+room);url.value=location.href
+   history.replaceState(null,'','#'+room+(result.players[0].layout?.length===11?'/11':''));url.value=location.href
    }
    setup.hidden=lobby.hidden=true;game.hidden=false
   }
-  players=result.players;seat=result.seat
+  players=result.players;seat=result.seat;prior=result.history||[]
+  if(players[1]&&teamColor(1)===teamColor(0))players[1].color=teamColor(0)===purple?lime:purple
+  if(resume)lastReaction=result.reaction?.id
+  else notifyReaction(result.reaction)
   if(round!==result.round){
-   round=result.round;index=0;aim=null
+   resetStats();round=result.round;index=0;aim=null
   }
   if(!index)state=kickoff(round%2,[0,0],players.map(p=>p.layout))
   while(index<result.shots.length){
    moving=true;aim=null
    const shot=shoot(state,result.shots[index])
+   countShot(shot)
    if(!resume){
     message.textContent='Ball in play';tone(260)
     await animate(shot)
     if(shot.goal>=0){
      message.textContent='GOAL!　'+players[shot.goal].name+'　•　REPLAY'
-     ;[440,554,659,880].forEach((n,i)=>tone(n,.4,i*.1))
+     celebrate()
      await animate(shot,true)
      await new Promise(r=>setTimeout(r,650))
     }
@@ -146,7 +150,7 @@ back.onclick=()=>{setup.hidden=true;lobby.hidden=false}
 lock.onclick=()=>{
  tone(440);lock.disabled=back.disabled=true
  localStorage.player=nick.value.trim()||(practice?'Player':invite?'Guest':'Host')
- sync(invite?'join':'host',{name:localStorage.player,skin,layout})
+ sync(invite?'join':'host',{name:localStorage.player,skin,layout,badge:badge.value.toUpperCase(),color:kit.value,arena:arena.selectedIndex,series:series.value})
 }
 nick.onkeydown=e=>{if(e.key==='Enter')play.click()}
 copy.onclick=async()=>{
@@ -161,7 +165,7 @@ async function submit(action,data){
  moving=false
  await sync(action,data)
 }
-again.onclick=()=>submit('again',{round})
+again.onclick=()=>submit('again',{round,winner:won()})
 function point(e){
  const rect=pitch.getBoundingClientRect()
  return [(e.clientX-rect.left)*900/rect.width,(e.clientY-rect.top)*500/rect.height]
@@ -183,6 +187,6 @@ pitch.onpointerup=e=>{
  if(!aim)return
  pitch.onpointermove(e)
  const {piece,dx:x,dy:y}=aim;aim=null;paint()
- if(ready()&&Math.hypot(x,y)>12)submit('shot',{round,index,piece,x,y})
+ if(!notes.open&&ready()&&Math.hypot(x,y)>12)submit('shot',{round,index,piece,x,y})
 }
 if(invite&&localStorage[room])sync()

@@ -25,3 +25,23 @@ footer{height:48px;border-top:1px solid #ffffff12;color:#838599;font-size:10px}d
 #board{width:min(42vw,50vh);border-radius:16px;touch-action:none;cursor:grab}
 #setup p{font-size:15px}
 @media(max-height:800px){#lobby h1{font-size:13vh}#hint{margin-top:10px}}
+#options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+#options label{letter-spacing:1px}
+select,#kit{display:block;color:white;background:#171729;border:1px solid #484962;width:100%;height:36px;border-radius:7px;margin:4px 0;padding:4px;font:14px body}
+#setup>div{width:min(460px,90vw)}
+#setup h2{font-size:32px}
+#presets canvas{width:min(7vw,9vh)}
+#banner{font-size:14px;color:#c9c4f6;margin:6px}
+#game{width:min(95vw,1200px,calc((100vh - 292px)*1.8))}
+#tools button{padding:5px 10px;margin:5px 2px;font-size:14px}
+#toast,#goalFx{position:fixed;left:50%;top:28%;transform:translate(-50%,-50%);background:#15152dee;padding:15px;border-radius:14px;pointer-events:none;z-index:5}
+#goalFx{top:50%;font:100px title;background:transparent;text-shadow:0 0 30px #bc6aff}
+#goalFx div{width:9px;height:16px;position:absolute;left:50%;top:50%}
+#notes{max-width:none;max-height:none;width:100vw;height:100vh;background:white;color:#293447;border:none;border-radius:0;padding:9vh 15vw;font:18px Arial}
+#notes h1{font:bold 36px Arial}
+#notes p{color:#56667a}
+#notes textarea{width:100%;height:55vh;padding:22px;border:1px solid #ccd3dd;font:18px Arial}
+#setup,#game{animation:enter .28s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}}
+@media(max-height:800px){#game{width:min(94vw,calc((100vh - 248px)*1.8))}#setup{padding:10px}#setup p{margin:8px 0}#presets button{padding:5px}}
+#badge{margin-top:4px;height:36px;padding:4px 10px;font-size:14px;text-transform:uppercase}
