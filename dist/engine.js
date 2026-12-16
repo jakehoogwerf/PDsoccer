@@ -1,7 +1,7 @@
-function kickoff(turn=0,score=[0,0]){
+function kickoff(turn=0,score=[0,0],layouts=[]){
  const pieces=[{x:450,y:250,r:13,t:-1}]
- for(let t=0;t<2;t++)for(let [x,y] of [[87,250],[218,124],[218,376],[346,192],[346,308]])pieces.push({x:t?900-x:x,y,r:24,t})
- return {pieces,turn,score}
+ for(let t=0;t<2;t++)for(let [x,y] of layouts[t]||[[87,250],[218,124],[218,376],[346,192],[346,308]])pieces.push({x:t?900-x:x,y,r:24,t})
+ return {pieces,turn,score,layouts}
 }
 // Fixed time steps keep a shot independent of browser frame rate.
 function shoot(state,[index,dx,dy]){
@@ -41,6 +41,6 @@ function shoot(state,[index,dx,dy]){
   if(goal>=0||speed<.035)break
  }
  if(goal>=0)score[goal]++
- const next=goal>=0?kickoff(1-state.turn,score):{pieces:frames.at(-1),score,turn:1-state.turn}
+ const next=goal>=0?kickoff(1-state.turn,score,state.layouts):{layouts:state.layouts,pieces:frames.at(-1),score,turn:1-state.turn}
  return {frames,hits,next,goal}
 }

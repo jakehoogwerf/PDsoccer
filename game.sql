@@ -5,7 +5,7 @@ create table public.recess_matches(
 );
 alter table public.recess_matches enable row level security;
 revoke all on public.recess_matches from anon,authenticated;
-create function public.recess_play(room uuid, ticket uuid, action text, data jsonb)
+create or replace function public.recess_play(room uuid, ticket uuid, action text, data jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare m public.recess_matches; seat int; profile jsonb; n int;
 begin
@@ -13,6 +13,20 @@ begin
  if action in ('host','join') then
   if (data->>'skin')::int not between 0 and 5 or coalesce(length(data->>'name'),0) not between 1 and 16 or data->>'skin' is null then raise exception 'Check your player name and disc'; end if;
   profile=jsonb_build_object('name',data->>'name','skin',(data->>'skin')::int);
+  if data ? 'layout' then
+   if jsonb_typeof(data->'layout') <> 'array' or jsonb_array_length(data->'layout')<>5 then raise exception 'Choose five discs'; end if;
+   if exists (
+    with points as (
+     select ord, pt, (pt->>0)::int x, (pt->>1)::int y
+     from jsonb_array_elements(data->'layout') with ordinality as a(pt,ord)
+    )
+    select from points p where jsonb_typeof(pt)<>'array' or jsonb_array_length(pt)<>2
+     or jsonb_typeof(pt->0)<>'number' or jsonb_typeof(pt->1)<>'number'
+     or x not between 64 and 410 or y not between 48 and 452
+     or exists(select from points q where q.ord<p.ord and (p.x-q.x)^2+(p.y-q.y)^2<2304)
+   ) then raise exception 'Invalid formation'; end if;
+   profile=profile||jsonb_build_object('layout',data->'layout');
+  end if;
  end if;
  if action='host' then
   delete from public.recess_matches where expires<now();

@@ -18,7 +18,7 @@ function preview(){
 preview()
 $('close').onclick=()=>modal.close()
 help.onclick=()=>{
- inside.innerHTML='<h2>HOW TO PLAY</h2><p>1. Host a match and send the invite link to a friend. The host plays lime and attacks right. Purple attacks left.</p><p>2. Click one of your outlined discs, drag backwards and release to shoot. Pull farther for more power. Release near the centre to cancel.</p><p>3. Bank shots off the walls. Take one shot per turn. Own goals count. First to 3 wins!</p><p>Refresh or reopen your link in the same browser to resume within 24 hours.</p>'
+ inside.innerHTML='<h2>HOW TO PLAY</h2><p>1. Choose Vs Computer to practise, or choose a formation and press Ready to host a match and send the invite link to a friend. The host plays lime and attacks right. Purple attacks left.</p><p>2. Click one of your outlined discs, drag backwards and release to shoot. Pull farther for more power. Release near the centre to cancel.</p><p>3. Bank shots off the walls. Take one shot per turn. Own goals count. First to 3 wins!</p><p>Refresh or reopen your link in the same browser to resume within 24 hours.</p>'
  modal.showModal()
 }
 choose.onclick=()=>{
@@ -78,24 +78,41 @@ function animate({frames,hits,goal},replay=false){
   requestAnimationFrame(step)
  })
 }
+let localMatch
+function practiceTurn(action,data){
+ if(action==='host'||action==='again'){
+  const human=action==='host'?data:localMatch.players[0]
+  localMatch={round:round+1,seat:0,votes:0,shots:[],players:[human,
+   {name:'Computer',skin:human.skin===1?0:1,layout:formations[Math.floor(Math.random()*5)][2]}]}
+ }else if(action==='shot')localMatch.shots.push([data.piece,data.x,data.y])
+ else if(state.turn===1&&won()<0)localMatch.shots.push(computerMove(state))
+ return localMatch
+}
 async function sync(action='read',data={}){
  if(busy)return
  busy=true
  try{
+  let result
+  if(practice)result=practiceTurn(action,data)
+  else {
   const response=await fetch(endpoint,{method:'POST',headers:{apikey:apiKey,'Content-Type':'application/json'},body:JSON.stringify({room,ticket,action,data}),signal:AbortSignal.timeout(9000)})
-  const result=await response.json()
+  result=await response.json()
   if(!response.ok)throw Error(result.message)
+  }
   online=true
   const resume=round===-1
   if(resume){
+   if(!practice){
    localStorage[room]=ticket
    history.replaceState(null,'','#'+room);url.value=location.href
-   lobby.hidden=true;game.hidden=false
+   }
+   setup.hidden=lobby.hidden=true;game.hidden=false
   }
   players=result.players;seat=result.seat
   if(round!==result.round){
-   round=result.round;index=0;state=kickoff(round%2);aim=null
+   round=result.round;index=0;aim=null
   }
+  if(!index)state=kickoff(round%2,[0,0],players.map(p=>p.layout))
   while(index<result.shots.length){
    moving=true;aim=null
    const shot=shoot(state,result.shots[index])
@@ -114,18 +131,22 @@ async function sync(action='read',data={}){
   display(result.votes)
  }catch(e){
   online=false;moving=false
-  if(game.hidden){hint.textContent=e.message;play.disabled=false}
+  if(game.hidden){setup.hidden=true;lobby.hidden=false;hint.textContent=e.message;lock.disabled=false;back.disabled=false}
   else {message.textContent='Reconnecting…';console.warn(e)}
  }finally{
   busy=false
-  if(!game.hidden){clearTimeout(timer);timer=setTimeout(()=>sync(),1000)}
+  if(!game.hidden&&(!practice||(state.turn===1&&won()<0))){clearTimeout(timer);timer=setTimeout(()=>sync(),1000)}
  }
 }
 let timer
-play.onclick=()=>{
- tone(440);play.disabled=true
- localStorage.player=nick.value.trim()||(invite?'Guest':'Host')
- sync(invite?'join':'host',{name:localStorage.player,skin})
+cpu.hidden=!!invite
+cpu.onclick=()=>prepare(true)
+play.onclick=()=>prepare(false)
+back.onclick=()=>{setup.hidden=true;lobby.hidden=false}
+lock.onclick=()=>{
+ tone(440);lock.disabled=back.disabled=true
+ localStorage.player=nick.value.trim()||(practice?'Player':invite?'Guest':'Host')
+ sync(invite?'join':'host',{name:localStorage.player,skin,layout})
 }
 nick.onkeydown=e=>{if(e.key==='Enter')play.click()}
 copy.onclick=async()=>{
@@ -133,7 +154,7 @@ copy.onclick=async()=>{
  try{await navigator.clipboard.writeText(url.value);copy.textContent='Copied ✓'}catch{copy.textContent='Press Ctrl+C'}
  setTimeout(()=>copy.textContent='Copy invite',2200)
 }
-leave.onclick=()=>{if(confirm('Leave this match? You can return using this link.')){location.replace(base);location.reload()}}
+leave.onclick=()=>{if(confirm(practice?'End practice?':'Leave this match? You can return using this link.')){location.replace(base);location.reload()}}
 async function submit(action,data){
  moving=true
  while(busy)await new Promise(r=>setTimeout(r,40))

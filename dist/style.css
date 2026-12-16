@@ -13,3 +13,15 @@ footer{height:48px;border-top:1px solid #ffffff12;color:#838599;font-size:10px}d
 @media(max-height:800px){header{height:60px}footer{height:32px}#lobby{padding:22px 0}p{margin:15px 0}#game{width:min(94vw,calc((100vh - 195px)*1.8))}}
 @media(max-width:850px){#art{width:85%;left:32%}article{margin:0;width:43%}#choose{left:74%;min-width:240px}header strong{font-size:20px}header button{padding:8px}#game{width:98vw}}
 @media(max-width:600px){article{width:100%}#art{opacity:.3;top:24%;width:115%}#choose{position:relative;left:50%;margin-top:25px}header strong{font-size:16px}header button,footer{font-size:10px}#status{font-size:18px}}
+#cpu{width:100%;margin-top:14px;font:22px title;text-transform:uppercase}
+#setup{display:flex;align-items:center;justify-content:center;gap:5vw;padding:24px;flex-wrap:wrap}
+#setup h2{margin:8px 0 16px}
+#presets{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#presets button{padding:9px;display:grid;justify-items:center}
+#presets canvas{width:min(9vw,105px)}
+#presets small{letter-spacing:1px;margin-top:4px}
+#presets [aria-pressed=true]{border-color:var(--team);background:#262742}
+#lock{background:var(--team);color:#080914;width:62%}
+#board{width:min(42vw,50vh);border-radius:16px;touch-action:none;cursor:grab}
+#setup p{font-size:15px}
+@media(max-height:800px){#lobby h1{font-size:13vh}#hint{margin-top:10px}}

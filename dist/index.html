@@ -5,16 +5,18 @@
 <section id=lobby>
 <canvas id=art width=1500 height=1250></canvas>
 <article>
-<b class=tag> <span>●</span>　ONLINE　 /　 1 VS 1</b>
+<b class=tag> <span>●</span>　1 VS 1　 /　 PRACTICE</b>
 <h1>RECESS<br><em>LEAGUE</em></h1>
 <p>Turn-based table soccer. First to 3 wins.</p>
 <label for=nick>PLAYER NAME</label>
 <input id=nick maxlength=16 placeholder="Enter your name" autocomplete=off>
 <button id=play>Host match <span>→</span></button>
+<button id=cpu>Vs Computer</button>
 <div id=hint>Host a match to get a private invite link.</div>
 </article>
 <button id=choose> <canvas id=mini width=120 height=120></canvas><div><small>YOUR DISC</small><br><span id=chosen></span></div><b>Change　›</b></button>
 </section>
+<section hidden id=setup><div><small id=mode></small><h2>CHOOSE YOUR FORMATION</h2><div id=presets></div><p>Drag any disc to customise your starting positions.</p><button id=back>Back</button> <button id=lock>Ready ✓</button></div><canvas width=900 height=1000 id=board></canvas></section>
 <section id=game hidden>
 <div id=score></div>
 <canvas id=pitch width=1800 height=1000></canvas>
@@ -23,4 +25,4 @@
 </section></main>
 <footer><span>///　PD DAY EDITION</span><span>PRIVATE MATCHES　 •　 V1.0</span></footer>
 <dialog id=modal><button id=close aria-label=Close>×</button><div id=inside></div></dialog>
-<script src=engine.js></script><script src=render.js></script><script src=config.js></script><script src=app.js></script></html>
+<script src=engine.js></script><script src=render.js></script><script src=config.js></script><script src=setup.js></script><script src=app.js></script></html>
