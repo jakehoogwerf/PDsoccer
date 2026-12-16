@@ -109,9 +109,9 @@ function draw(pieces,ids,turn,aim,replay){
  line(Array.from({length:81},(_,i)=>[450+79*Math.sin(i*Math.PI/40),250+79*Math.cos(i*Math.PI/40)]))
  for(const [x,k,color] of [[40,1,teamColor(0)],[860,-1,teamColor(1)]]){
   c.shadowColor=color;c.shadowBlur=14
-  line([[x,172],[x,24],[450,24]],color,3);line([[x,328],[x,476],[450,476]],color,3)
-  line([[x,172],[x-32*k,172],[x-32*k,328],[x,328]],color,4)
-  for(let j=180;j<328;j+=9)line([[x,j],[x-32*k,j]],color+'66',1)
+  line([[x,250-goalHalf],[x,24],[450,24]],color,3);line([[x,250+goalHalf],[x,476],[450,476]],color,3)
+  line([[x,250-goalHalf],[x-32*k,250-goalHalf],[x-32*k,250+goalHalf],[x,250+goalHalf]],color,4)
+  for(let j=258-goalHalf;j<250+goalHalf;j+=9)line([[x,j],[x-32*k,j]],color+'66',1)
   c.shadowBlur=0;line([[x,120],[x+127*k,120],[x+127*k,380],[x,380]])
  }
  for(const p of pieces.slice().sort((a,b)=>replay?(b.x-a.x)*replay.dir:0)){
@@ -125,7 +125,7 @@ function draw(pieces,ids,turn,aim,replay){
  if(aim){
   const {p,dx,dy}=aim,a=Math.atan2(dy,dx),length=Math.min(145,Math.hypot(dx,dy))
   if(length>12){
-   const {frames}=shoot(state,[aim.piece,dx,dy],290)
+   const {frames}=shoot(state,[aim.piece,dx,dy],115)
    for(let j=0;j<frames.length;j+=6){
     const ball=frames[j][0],disc=frames[j][aim.piece]
     circle(c,disc.x,disc.y,2,'#ffffff99')

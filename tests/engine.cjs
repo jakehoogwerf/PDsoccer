@@ -19,3 +19,14 @@ for(const size of [5,11]){
  assert.equal(goal.next.score[0],1)
  assert.equal(JSON.stringify(goal.next.pieces),JSON.stringify(state.pieces))
 }
+
+// A shot just inside the old post should now bounce away.
+for(const [hash,expected] of [['#room/11',0],['#room/v3/11',-1],['',-1]]){
+ const context={location:{hash}}
+ vm.runInNewContext(require('node:fs').readFileSync(__dirname+'/../dist/engine.js','utf8'),context)
+ const state=context.kickoff()
+ state.pieces[0].x=820
+ state.pieces[1].x=740
+ state.pieces[0].y=state.pieces[1].y=309
+ assert.equal(context.shoot(state,[1,100,0],40).goal,expected)
+}

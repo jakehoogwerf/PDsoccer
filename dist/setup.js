@@ -25,7 +25,7 @@ function drawSetup(canvas,points){
  c.strokeStyle='#7775a6';c.lineWidth=canvas===board?3:6
  c.strokeRect(40,24,409,452);c.strokeRect(40,120,127,260)
  circle(c,450,250,79,c.strokeStyle,c.lineWidth)
- path(c,team,[[40,172],[40,328]],10)
+ path(c,team,[[40,250-goalHalf],[40,250+goalHalf]],10)
  for(const [x,y] of points){
   if(canvas===board)disc(c,x,y,points.length===11?17:24,skin,1,0,team,badge.value.toUpperCase())
   else circle(c,x,y,points.length===11?17:24,team)

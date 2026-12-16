@@ -1,3 +1,6 @@
+// Existing invites must replay their shot logs with the original physics.
+const classic=typeof location!=="undefined" && !!location.hash && !location.hash.split("/").includes("v3")
+const goalHalf=classic?78:67, dragFactor=classic ? .994 : .993, rebound=classic ? .84 : .78
 function kickoff(turn=0,score=[0,0],layouts=[]){
  const pieces=[{x:450,y:250,r:13,t:-1}]
  for(let t=0;t<2;t++)for(let [x,y] of layouts[t]||[[87,250],[218,124],[218,376],[346,192],[346,308]])pieces.push({x:t?900-x:x,y,r:layouts[0]?.length===11?17:24,t})
@@ -15,13 +18,13 @@ function shoot(state,[index,dx,dy],limit=1200){
   let speed=0
   for(const p of pieces){
    p.x+=p.u;p.y+=p.v
-   p.u*=.994;p.v*=.994
+   p.u*=dragFactor;p.v*=dragFactor
    speed=Math.max(speed,Math.hypot(p.u,p.v))
-   const gap=p.t===-1&&Math.abs(p.y-250)<78-p.r
+   const gap=p.t===-1&&Math.abs(p.y-250)<goalHalf-p.r
    for(const [axis,vel,low,high] of [['x','u',gap?0:40+p.r,gap?900:860-p.r],['y','v',24+p.r,476-p.r]]){
     if(p[axis]<low||p[axis]>high){
      p[axis]=Math.max(low,Math.min(high,p[axis]))
-     p[vel]*=-.84
+     p[vel]*=-rebound
     }
    }
    if(gap&&(p.x<40||p.x>860))goal=+(p.x<40)

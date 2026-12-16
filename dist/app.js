@@ -104,7 +104,7 @@ async function sync(action='read',data={}){
   if(resume){
    if(!practice){
    localStorage[room]=ticket
-   history.replaceState(null,'','#'+room+(result.players[0].layout?.length===11?'/11':''));url.value=location.href
+   history.replaceState(null,'','#'+room+(classic?'':'/v3')+(result.players[0].layout?.length===11?'/11':''));url.value=location.href
    }
    setup.hidden=lobby.hidden=true;game.hidden=false
   }
