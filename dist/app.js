@@ -13,6 +13,9 @@ soundLabel()
 sound.onclick=()=>{muted=!muted;localStorage.muted=muted;soundLabel();tone(660)}
 function preview(){
  poster(skin);chosen.textContent=skins[skin][0]
+ animateMini()
+}
+function animateMini(){
  mini.getContext('2d').clearRect(0,0,120,120);disc(mini.getContext('2d'),60,60,49,skin)
 }
 preview()
@@ -22,7 +25,7 @@ help.onclick=()=>{
  modal.showModal()
 }
 choose.onclick=()=>{
- inside.innerHTML='<h2>CHOOSE YOUR DISC</h2><div id=grid></div>'
+ inside.innerHTML='<h2>ANIMATED DISCS</h2><div id=grid></div>'
  skins.forEach(([name,color],i)=>{
   let b=document.createElement('button')
   b.innerHTML='<canvas width=200 height=200></canvas>'+name+'<small>'+['RARE','EPIC','LEGENDARY'][i>>1]+'</small>'
@@ -190,3 +193,26 @@ pitch.onpointerup=e=>{
  if(!notes.open&&ready()&&Math.hypot(x,y)>12)submit('shot',{round,index,piece,x,y})
 }
 if(invite&&localStorage[room])sync()
+
+
+// Shots and replays already redraw the pitch on every frame.
+function animateDiscs(ms){
+ requestAnimationFrame(animateDiscs)
+ if(notes.open||ms-discTime*1000<40)return
+ discTime=ms/1000
+ if(modal.open){
+  document.querySelectorAll('#grid canvas').forEach((canvas,id)=>{
+   const c=canvas.getContext('2d')
+   c.clearRect(0,0,200,200)
+   disc(c,100,100,81,id)
+  })
+ }else if(!lobby.hidden){
+  posterFront(skin)
+  animateMini()
+ }else if(!setup.hidden){
+  drawSetup(board,layout)
+ }else if(!moving&&!aim&&players.length){
+  paint()
+ }
+}
+requestAnimationFrame(animateDiscs)

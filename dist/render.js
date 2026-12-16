@@ -18,6 +18,39 @@ function gradient(c,...colors){
  const g=c.createLinearGradient(-100,-100,90,80)
  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
 }
+// The visual clock is separate from the fixed-step match simulation.
+let discTime=0
+function lightRing(c,id,ink,rim){
+ c.save()
+ c.rotate(discTime*(id%2?-1:1)*(id>=4?2.5:1.8))
+ c.lineCap='round'
+ const count=[2,3,2,3,2,4][id]
+ for(let n=0;n<count;n++){
+  c.rotate(2*Math.PI/count)
+  for(let k=0;k<6;k++){
+   c.globalAlpha=(6-k)/6
+   c.strokeStyle=k===0?'white':rim
+   c.lineWidth=10-k
+   c.beginPath();c.arc(0,0,90,-.22*(k+1),-.22*k);c.stroke()
+  }
+  c.globalAlpha=1
+  circle(c,90,0,6,'white')
+  if(id>=4){
+   c.save();c.translate(84,0);c.rotate(-discTime*4)
+   const size=16+6*Math.sin(discTime*7+n)
+   path(c,'white',[[0,-size],[4,-4],[size,0],[4,4],[0,size],[-4,4],[-size,0],[-4,-4]])
+   c.restore()
+  }
+ }
+ if(id>=4){
+  c.rotate(-discTime*4)
+  for(let i=0;i<12;i++){
+   c.rotate(Math.PI/6)
+   circle(c,67,0,3+2*Math.sin(i+discTime*5),ink)
+  }
+ }
+ c.restore()
+}
 function disc(c,x,y,r,id,squash=1,angle=0,team,letters){
  const [,ink,logo]=skins[id],rim=team||ink
  c.save();c.translate(x,y);c.rotate(angle);c.scale(r/100,r/100*squash)
@@ -29,9 +62,14 @@ function disc(c,x,y,r,id,squash=1,angle=0,team,letters){
  circle(c,0,0,89,'#080919');circle(c,0,0,83,gradient(c,'#646785','#17182e','#080919','#363856'))
  circle(c,0,0,81,ink,1)
  for(let i=0;i<48;i++){c.rotate(Math.PI/24);path(c,ink,[[0,74],[0,i%4?77:80]],1)}
- c.shadowColor=ink;c.shadowBlur=r*.12;c.fillStyle=gradient(c,'white',ink,ink);if(letters){
+ const pulse=(1+Math.sin(discTime*4+id))/2
+ c.save()
+ const zoom=.88+.16*pulse
+ c.scale(zoom,zoom)
+ c.shadowColor=ink;c.shadowBlur=r*(.06+.21*pulse);c.fillStyle=gradient(c,'white',ink,ink);if(letters){
   c.font='82px title';c.textAlign='center';c.fillText(letters,0,28,126)
  }else c.fill(new Path2D(logo))
+ c.restore();lightRing(c,id,ink,rim)
  c.shadowBlur=0;c.beginPath();c.arc(0,0,87,3.45,5.7);c.strokeStyle='#ffffff88';c.lineWidth=1.5;c.stroke()
  c.restore()
 }
@@ -48,6 +86,8 @@ function ball(c,x,y,r){
  }
  path(c,'#121529',Array.from({length:5},(_,i)=>[38*Math.sin(i*1.257),-38*Math.cos(i*1.257)]));c.restore()
 }
+const posterLayer=document.createElement('canvas')
+posterLayer.width=art.width;posterLayer.height=art.height
 function poster(id){
  const c=art.getContext('2d'),ink=skins[id][1]
  c.clearRect(0,0,1500,1250)
@@ -84,6 +124,15 @@ function poster(id){
  c.save();c.globalCompositeOperation='destination-in'
  let mask=c.createRadialGradient(780,600,385,780,600,710);mask.addColorStop(0,'white');mask.addColorStop(1,'transparent')
  c.fillStyle=mask;c.fillRect(0,0,1500,1250);c.restore()
+ // Keep the stadium artwork cached while the foreground disc animates.
+ posterLayer.getContext('2d').clearRect(0,0,art.width,art.height)
+ posterLayer.getContext('2d').drawImage(art,0,0)
+ posterFront(id)
+}
+function posterFront(id){
+ const c=art.getContext('2d')
+ c.clearRect(0,0,art.width,art.height)
+ c.drawImage(posterLayer,0,0)
  disc(c,678,594,301,id,.79,-.36)
  c.shadowBlur=42;c.shadowColor='#9272ff';ball(c,1022,808,143);c.shadowBlur=0
 }
