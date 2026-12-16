@@ -30,3 +30,25 @@ for(const [hash,expected] of [['#room/11',0],['#room/v3/11',-1],['',-1]]){
  state.pieces[0].y=state.pieces[1].y=309
  assert.equal(context.shoot(state,[1,100,0],40).goal,expected)
 }
+
+for(const n of [5,11]){
+ const rows=Array.from({length:n},(_,i)=>[85+60*(i%5),75+75*Math.floor(i/5)])
+ const layouts=[rows,rows]
+ const chaos=engine.kickoff(0,[0,0],layouts,{mode:'Chaos'})
+ assert.equal(chaos.pieces.filter(p=>p.t===-1).length,2)
+ Object.assign(chaos.pieces.at(-1),{x:815,y:250})
+ Object.assign(chaos.pieces[1],{x:745,y:250})
+ const goal=engine.shoot(chaos,[1,145,0])
+ assert.equal(goal.scorerBall,2*n+1)
+ assert.equal(goal.goal,0)
+ const elimination=engine.kickoff(0,[2,1],layouts,{mode:'Elimination',target:7})
+ assert.equal(elimination.pieces.filter(p=>p.t===1).length,n-2)
+ assert.throws(()=>engine.shoot(elimination,[n,100,5]))
+ const pens={mode:'Penalties'}
+ const kick=engine.kickoff(0,[0,0],layouts,pens)
+ assert.equal(engine.shoot(kick,[1,145,14]).goal,0)
+ assert.equal(engine.shoot(kick,[1,145,0]).goal,-1)
+ for(const [score,attempts,win] of [[[4,2],9,-1],[[4,4],10,-1],[[5,4],11,-1],[[5,4],12,0]]){
+  assert.equal(engine.winner(engine.kickoff(0,score,layouts,pens,attempts)),win)
+ }
+}

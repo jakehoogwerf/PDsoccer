@@ -20,6 +20,7 @@ function drawSetup(canvas,points){
  const c=canvas.getContext('2d'),scale=canvas.width/450
  c.setTransform(scale,0,0,scale,0,0)
  const team=kit.value
+ if(canvas===board&&variant.value==="Penalties")points=[[65,250],[340,250]]
  c.fillStyle=venues[arena.selectedIndex][1];c.fillRect(0,0,450,500)
  if(invite){c.translate(450,0);c.scale(-1,1)}
  c.strokeStyle='#7775a6';c.lineWidth=canvas===board?3:6
@@ -45,6 +46,7 @@ function prepare(vsCPU){
  lobby.hidden=true;setup.hidden=false
  setup.style.setProperty('--team',invite?purple:lime)
  mode.textContent=practice?'VS COMPUTER':invite?'GUEST · ATTACK LEFT':'HOST · READY TO CREATE INVITE'
+ matchRules.hidden=!!invite
  difficulty.parentElement.hidden=!practice
  for(const el of [squad,arena,series])el.parentElement.hidden=!!invite
  if(invite)squad.value=location.hash.endsWith('/11')?'11':'5'
@@ -57,12 +59,14 @@ function prepare(vsCPU){
   presets.append(b)
  })
  selectFormation(0)
+ variant.onchange()
 }
 function position(e){
  const r=board.getBoundingClientRect(),x=(e.clientX-r.left)*450/r.width
  return [Math.round(invite?450-x:x),Math.round((e.clientY-r.top)*500/r.height)]
 }
 board.onpointerdown=e=>{
+ if(variant.value==="Penalties")return
  const [x,y]=position(e)
  drag=layout.findIndex(([a,b])=>Math.hypot(a-x,b-y)<30)
  if(drag>=0)board.setPointerCapture(e.pointerId)
@@ -78,11 +82,13 @@ board.onlostpointercapture=()=>{drag=-1;localStorage[layout.length===11?'custom1
 
 // Compare direct shots and glancing contacts using the match physics.
 function computerMove(state){
- const ball=state.pieces[0]
+ const balls=state.pieces.filter(p=>p.t===-1)
  let best=-Infinity,move
- const count=(state.pieces.length-1)/2,level=difficulty.selectedIndex
+ const count=state.layouts[0].length,level=difficulty.selectedIndex
  const offsets=[[0],[-20,0,20],[-25,-12,0,12,25],[-29,-21,-14,-7,0,7,14,21,29]][level]
- for(let i=count+1;i<=count*2;i++){
+ if(state.rules.mode==='Penalties'&&level>0)offsets.push(-10,10)
+ for(const ball of balls)for(let i=count+1;i<=count*2;i++){
+  if(state.pieces[i].t!==1)continue
   const p=state.pieces[i],dx=ball.x-p.x,dy=ball.y-p.y
   for(const offset of offsets){
    const angle=Math.atan2(dy,dx)+Math.asin(offset/Math.max(30,Math.hypot(dx,dy)))+(Math.random()-.5)*[.38,.09,.025,0][level]

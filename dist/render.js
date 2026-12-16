@@ -51,8 +51,8 @@ function lightRing(c,id,ink,rim){
  }
  c.restore()
 }
-function disc(c,x,y,r,id,squash=1,angle=0,team,letters){
- const [,ink,logo]=skins[id],rim=team||ink
+function disc(c,x,y,r,id,squash=1,angle=0,team,letters,config=design){
+ const ink=id===16?config.color:skins[id][1],logo=skins[id===16?config.symbol:id][2],rim=team||ink
  c.save();c.translate(x,y);c.rotate(angle);c.scale(r/100,r/100*squash)
  c.shadowColor=rim;c.shadowBlur=r*.24
  circle(c,0,0,98,rim);c.shadowBlur=0
@@ -62,6 +62,7 @@ function disc(c,x,y,r,id,squash=1,angle=0,team,letters){
  circle(c,0,0,89,'#080919');circle(c,0,0,83,gradient(c,'#646785','#17182e','#080919','#363856'))
  circle(c,0,0,81,ink,1)
  for(let i=0;i<48;i++){c.rotate(Math.PI/24);path(c,ink,[[0,74],[0,i%4?77:80]],1)}
+ if(id>=6)effects(c,id,ink,config)
  const pulse=(1+Math.sin(discTime*4+id))/2
  c.save()
  const zoom=.88+.16*pulse
@@ -137,7 +138,8 @@ function posterFront(id){
  c.shadowBlur=42;c.shadowColor='#9272ff';ball(c,1022,808,143);c.shadowBlur=0
 }
 const lime='#baff39',purple='#bf86ff'
-function draw(pieces,ids,turn,aim,replay){
+function draw(pieces,ids,turn,aim,replay,previous,net=0){
+ const width=state.rules.width||goalHalf
  const c=pitch.getContext('2d');c.setTransform(2,0,0,2,0,0)
  c.fillStyle='#090b1a';c.fillRect(0,0,900,500)
  // Perspective camera with depth measured along the pitch.
@@ -147,6 +149,12 @@ function draw(pieces,ids,turn,aim,replay){
   return [450+(y-replay.y)*s*replay.dir,265-(d*.52+z)*s,s]
  }
  function line(points,color='#8d80da88',w=2){path(c,color,points.map(p=>project(...p)),w)}
+ if(!replay){
+  for(let i=0;i<140;i++){
+   const glow=.25+.6*(.5+.5*Math.sin(i*134+discTime*4))
+   circle(c,42+i*5.86,i%2?9:490,i%19===0?3:1.6,'rgba(161,183,255,'+glow+')')
+  }
+ }
  const field=[[40,24],[860,24],[860,476],[40,476],[40,24]]
  const [venue,turf,gridColor,lineColor]=venues[players[0]?.arena||0]
  path(c,turf,field.map(p=>project(...p)))
@@ -158,27 +166,48 @@ function draw(pieces,ids,turn,aim,replay){
  line(Array.from({length:81},(_,i)=>[450+79*Math.sin(i*Math.PI/40),250+79*Math.cos(i*Math.PI/40)]))
  for(const [x,k,color] of [[40,1,teamColor(0)],[860,-1,teamColor(1)]]){
   c.shadowColor=color;c.shadowBlur=14
-  line([[x,250-goalHalf],[x,24],[450,24]],color,3);line([[x,250+goalHalf],[x,476],[450,476]],color,3)
-  line([[x,250-goalHalf],[x-32*k,250-goalHalf],[x-32*k,250+goalHalf],[x,250+goalHalf]],color,4)
-  for(let j=258-goalHalf;j<250+goalHalf;j+=9)line([[x,j],[x-32*k,j]],color+'66',1)
+  line([[x,250-width],[x,24],[450,24]],color,3);line([[x,250+width],[x,476],[450,476]],color,3)
+  line([[x,250-width],[x-32*k,250-width],[x-32*k,250+width],[x,250+width]],color,4)
+  for(let j=258-width;j<250+width;j+=9){
+   const bend=net*k>0?Math.abs(net)*Math.cos((j-250)/width*1.57):0
+   line([[x,j],[x-(15+bend)*k,j+(250-j)*bend*.012],[x-32*k,j]],color+'aa',1)
+  }
+  for(let j=1;j<=3;j++)line([[x-8*j*k,250-width],[x-(8*j+(net*k>0?Math.abs(net):0))*k,250],[x-8*j*k,250+width]],color+'aa',1)
   c.shadowBlur=0;line([[x,120],[x+127*k,120],[x+127*k,380],[x,380]])
  }
+ if(net){
+  const source=pieces.find(p=>p.t===-1&&(p.x<40||p.x>860))
+  if(source)for(let i=0;i<36;i++){
+   const a=i*2.4,len=Math.abs(net)*(2+i%7)
+   line([[source.x,source.y],[source.x+Math.cos(a)*len,source.y+Math.sin(a)*len]],i%2?'#ffffff':teamColor(net>0?0:1),2)
+  }
+ }
+ if(previous)pieces.forEach((p,i)=>{
+  const old=previous[i]
+  if(p.t===-2||Math.hypot(p.x-old.x,p.y-old.y)<6)return
+  const tint=p.t<0?'#ffffff':teamColor(p.t)
+  line([[old.x,old.y],[p.x,p.y]],tint+'44',p.r)
+  line([[old.x,old.y],[p.x,p.y]],tint+'99',3)
+ })
  for(const p of pieces.slice().sort((a,b)=>replay?(b.x-a.x)*replay.dir:0)){
+  if(p.t===-2)continue
   let [x,y,s]=project(p.x,p.y,p.r*.5)
   if(s<=0||s>4)continue
   if(p.t<0){ball(c,x,y,p.r*s);continue}
   const color=teamColor(p.t)
   if(turn===p.t)circle(c,x,y,p.r+5,color,1.5)
-  disc(c,x,y,p.r*s,ids[p.t],replay?.64:1,0,color,players[p.t]?.badge)
+  disc(c,x,y,p.r*s,ids[p.t],replay?.64:1,0,color,players[p.t]?.badge,players[p.t]?.design)
  }
  if(aim){
   const {p,dx,dy}=aim,a=Math.atan2(dy,dx),length=Math.min(145,Math.hypot(dx,dy))
-  if(length>12){
-   const {frames}=shoot(state,[aim.piece,dx,dy],115)
+  if(length>12&&state.rules.guide!==0){
+   const {frames}=shoot(state,[aim.piece,dx,dy],state.rules.guide||115)
    for(let j=0;j<frames.length;j+=6){
-    const ball=frames[j][0],disc=frames[j][aim.piece]
+    const disc=frames[j][aim.piece]
     circle(c,disc.x,disc.y,2,'#ffffff99')
-    if(ball.x!==state.pieces[0].x||ball.y!==state.pieces[0].y)circle(c,ball.x,ball.y,3,'#ffd464')
+    frames[j].forEach((b,i)=>{
+     if(b.t===-1&&(b.x!==state.pieces[i].x||b.y!==state.pieces[i].y))circle(c,b.x,b.y,3,'#ffd464')
+    })
    }
    c.fillStyle='#414157';c.fillRect(360,483,180,9)
    c.fillStyle=length>120?'#ff5964':length>80?'#ffcc50':lime;c.fillRect(360,483,180*length/145,9)

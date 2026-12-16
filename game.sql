@@ -13,10 +13,24 @@ declare m public.recess_matches; seat int; profile jsonb; size_n int; n int;
 begin
  if ticket is null or room is null or ticket=room then raise exception 'Missing player ID'; end if;
  if action in ('host','join') then
-  if (data->>'skin')::int not between 0 and 5 or coalesce(length(data->>'name'),0) not between 1 and 16 or data->>'skin' is null then raise exception 'Check your player name and disc'; end if;
+  if (data->>'skin')::int not between 0 and 16 or coalesce(length(data->>'name'),0) not between 1 and 16 or data->>'skin' is null then raise exception 'Check your player name and disc'; end if;
   profile=jsonb_build_object('name',data->>'name','skin',(data->>'skin')::int);
   profile=profile||jsonb_build_object('arena',least(5,greatest(0,(data->>'arena')::int)),
    'series',case when data->>'series' in ('3','5','7','cup') then data->>'series' else '1' end,
+   'rules',case when action='host' and data ? 'rules' then jsonb_build_object(
+     'mode',case when data#>>'{rules,mode}' in ('Penalties','Chaos','Elimination') then data#>>'{rules,mode}' else 'Classic' end,
+     'keepers',data#>>'{rules,keepers}'='true',
+     'target',least(7,greatest(1,(data#>>'{rules,target}')::int)),
+     'width',least(85,greatest(50,(data#>>'{rules,width}')::int)),
+     'power',least(8,greatest(4,(data#>>'{rules,power}')::int)),
+     'friction',least(0.995,greatest(0.99,(data#>>'{rules,friction}')::numeric)),
+     'guide',least(200,greatest(0,(data#>>'{rules,guide}')::int))) end,
+   'design',jsonb_build_object(
+     'color',case when data#>>'{design,color}' ~ '^#[0-9a-fA-F]{6}$' then data#>>'{design,color}' else '#55ffff' end,
+     'pattern',least(3,greatest(0,(data#>>'{design,pattern}')::int)),
+     'symbol',least(5,greatest(0,(data#>>'{design,symbol}')::int)),
+     'effect',least(3,greatest(0,(data#>>'{design,effect}')::int)),
+     'speed',least(3,greatest(1,(data#>>'{design,speed}')::int))),
    'badge',upper(left(data->>'badge',2)),
    'color',case when data->>'color' ~ '^#[0-9a-fA-F]{6}$' then data->>'color' end);
   if data ? 'layout' then
@@ -50,7 +64,8 @@ begin
  if seat=-1 then raise exception 'This match already has two players'; end if;
  n=jsonb_array_length(m.shots);
  if action='shot' and m.guest is not null and (data->>'round')::int=m.round_no and (data->>'index')::int=n and (n+m.round_no)%2=seat then
-  if (data->>'piece')::int between 1+size_n*seat and size_n+size_n*seat and abs((data->>'x')::int)<=5000 and abs((data->>'y')::int)<=5000 then
+  if (coalesce(m.players#>>'{0,rules,mode}','Classic')<>'Penalties' or (data->>'piece')::int=1+seat*size_n)
+   and (data->>'piece')::int between 1+size_n*seat and size_n+size_n*seat and abs((data->>'x')::int)<=5000 and abs((data->>'y')::int)<=5000 then
    update public.recess_matches set shots=shots||jsonb_build_array(jsonb_build_array((data->>'piece')::int,(data->>'x')::int,(data->>'y')::int)) where id=room returning * into m;
   end if;
  elsif action='react' then

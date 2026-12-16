@@ -21,14 +21,15 @@ function animateMini(){
 preview()
 $('close').onclick=()=>modal.close()
 help.onclick=()=>{
- inside.innerHTML='<h2>HOW TO PLAY</h2><p>1. Choose Vs Computer to practise, or choose a formation and press Ready to host a match and send the invite link to a friend. Host attacks right, guest attacks left. Choose 5 or 11 players per side. The PD Day Cup goes to the first team with five match wins. Press Escape to toggle notes.</p><p>2. Click one of your outlined discs, drag backwards and release to shoot. Pull farther for more power. Release near the centre to cancel.</p><p>3. Bank shots off the walls. Take one shot per turn. Own goals count. First to 3 wins!</p><p>Refresh or reopen your link in the same browser to resume within 24 hours, or seven days for the Cup.</p>'
+ inside.innerHTML='<h2>HOW TO PLAY</h2><p>1. Choose Vs Computer to practise, or choose a formation and press Ready to host a match and send the invite link to a friend. Host attacks right, guest attacks left. Choose 5 or 11 players per side. The PD Day Cup goes to the first team with five match wins. Press Escape to toggle notes.</p><p>2. Click one of your outlined discs, drag backwards and release to shoot. Pull farther for more power. Release near the centre to cancel.</p><p>3. Bank shots off the walls. Take one shot per turn. Own goals count. The host sets the goal target in Match rules. In Penalties drag your single shooter to take a kick against an automatic keeper.</p><p>Refresh or reopen your link in the same browser to resume within 24 hours, or seven days for the Cup.</p>'
  modal.showModal()
 }
 choose.onclick=()=>{
- inside.innerHTML='<h2>ANIMATED DISCS</h2><div id=grid></div>'
+ inside.innerHTML='<h2>DISC LOCKER</h2><button id=buildDisc>Create a disc</button><div id=grid></div>'
+ buildDisc.onclick=openStudio
  skins.forEach(([name,color],i)=>{
   let b=document.createElement('button')
-  b.innerHTML='<canvas width=200 height=200></canvas>'+name+'<small>'+['RARE','EPIC','LEGENDARY'][i>>1]+'</small>'
+  b.innerHTML='<canvas width=200 height=200></canvas>'+name+'<small>'+(i===16?'CUSTOM':i>=6?'MYTHIC':['RARE','EPIC','LEGENDARY'][i>>1])+'</small>'
   if(i===skin)b.style.borderColor=color
   b.lastChild.style.color=color
   disc(b.firstChild.getContext('2d'),100,100,81,i)
@@ -39,10 +40,10 @@ choose.onclick=()=>{
 }
 let room=invite||crypto.randomUUID(),ticket=localStorage[room]||crypto.randomUUID()
 nick.value=localStorage.player||''
-if(invite){play.innerHTML='Join match <span>→</span>';hint.textContent='You’ve been invited to a private match.'}
+if(invite){modeCards.hidden=true;play.innerHTML='Join match <span>→</span>';hint.textContent='Private invite · '+variant.value+' · '+(location.hash.endsWith('/11')?'11':'5')+' a side'}
 let state=kickoff(),round=-1,index=0,seat,players=[],aim,busy=false,moving=false,online=false
 const ids=()=>players.map(p=>p.skin)
-const won=()=>state.score.indexOf(3)
+const won=()=>winner(state)
 const ready=()=>online&&!moving&&players.length===2&&state.turn===seat&&won()<0
 function paint(){
  draw(state.pieces,ids().concat([skin===1?0:1]),ready()?seat:-1,aim)
@@ -65,7 +66,7 @@ function display(votes){
  message.textContent=waiting?'Waiting for a friend…':won()>=0?(won()===seat?'You win!':players[won()].name+' wins!'):ready()?'Your turn · Attack '+(seat?'←':'→'):players[state.turn].name+' is aiming…'
  message.style.color=teamColor(seat);standings()
 }
-function animate({frames,hits,goal},replay=false){
+function animate({frames,hits,goal,scorerBall},replay=false){
  return new Promise(resolve=>{
   let start=performance.now(),last=-1
   const offset=replay?Math.max(0,frames.length-260):0
@@ -74,8 +75,8 @@ function animate({frames,hits,goal},replay=false){
    if(i<0)i=0
    if(!replay&&hits.some(h=>h>last&&h<=i))tone(130+Math.random()*150,.12)
    last=i
-   const ball=frames[i][0]
-   draw(frames[i],ids(),-1,null,replay?{x:ball.x,y:ball.y,dir:goal?-1:1}:null)
+   const ball=frames[i][scorerBall]
+   draw(frames[i],ids(),-1,null,replay?{x:ball.x,y:ball.y,dir:goal?-1:1}:null,frames[Math.max(0,i-10)])
    if(i===frames.length-1)resolve();else requestAnimationFrame(step)
   }
   requestAnimationFrame(step)
@@ -107,7 +108,7 @@ async function sync(action='read',data={}){
   if(resume){
    if(!practice){
    localStorage[room]=ticket
-   history.replaceState(null,'','#'+room+(classic?'':'/v3')+(result.players[0].layout?.length===11?'/11':''));url.value=location.href
+   history.replaceState(null,'','#'+room+(classic?'':'/v3')+(result.players[0].rules?'/'+result.players[0].rules.mode:'')+(result.players[0].layout?.length===11?'/11':''));url.value=location.href
    }
    setup.hidden=lobby.hidden=true;game.hidden=false
   }
@@ -116,19 +117,22 @@ async function sync(action='read',data={}){
   if(resume)lastReaction=result.reaction?.id
   else notifyReaction(result.reaction)
   if(round!==result.round){
-   resetStats();round=result.round;index=0;aim=null
+   moves=[];resetStats();round=result.round;index=0;aim=null
   }
-  if(!index)state=kickoff(round%2,[0,0],players.map(p=>p.layout))
+  if(!index)state=kickoff(round%2,[0,0],players.map(p=>p.layout),players[0].rules||{})
   while(index<result.shots.length){
    moving=true;aim=null
    const shot=shoot(state,result.shots[index])
    countShot(shot)
+   moves.push(result.shots[index])
    if(!resume){
     message.textContent='Ball in play';tone(260)
     await animate(shot)
+    comment(shot)
     if(shot.goal>=0){
      message.textContent='GOAL!　'+players[shot.goal].name+'　•　REPLAY'
      celebrate()
+     await ripple(shot)
      await animate(shot,true)
      await new Promise(r=>setTimeout(r,650))
     }
@@ -136,6 +140,7 @@ async function sync(action='read',data={}){
    state=shot.next;index++;moving=false
   }
   display(result.votes)
+  if(won()>=0)archiveMatch()
  }catch(e){
   online=false;moving=false
   if(game.hidden){setup.hidden=true;lobby.hidden=false;hint.textContent=e.message;lock.disabled=false;back.disabled=false}
@@ -149,11 +154,11 @@ let timer
 cpu.hidden=!!invite
 cpu.onclick=()=>prepare(true)
 play.onclick=()=>prepare(false)
-back.onclick=()=>{setup.hidden=true;lobby.hidden=false}
+back.onclick=()=>{chooseMode(variant.value);setup.hidden=true;lobby.hidden=false}
 lock.onclick=()=>{
  tone(440);lock.disabled=back.disabled=true
  localStorage.player=nick.value.trim()||(practice?'Player':invite?'Guest':'Host')
- sync(invite?'join':'host',{name:localStorage.player,skin,layout,badge:badge.value.toUpperCase(),color:kit.value,arena:arena.selectedIndex,series:series.value})
+ sync(invite?'join':'host',{name:localStorage.player,skin,layout,rules:readRules(),design,badge:badge.value.toUpperCase(),color:kit.value,arena:arena.selectedIndex,series:series.value})
 }
 nick.onkeydown=e=>{if(e.key==='Enter')play.click()}
 copy.onclick=async()=>{
@@ -174,7 +179,7 @@ function point(e){
  return [(e.clientX-rect.left)*900/rect.width,(e.clientY-rect.top)*500/rect.height]
 }
 pitch.onpointerdown=e=>{
- if(!ready()||e.button!==0)return
+ if(watching||!ready()||e.button!==0)return
  const [x,y]=point(e),piece=state.pieces.findIndex(p=>p.t===seat&&Math.hypot(p.x-x,p.y-y)<=30)
  if(piece<0)return
  pitch.setPointerCapture(e.pointerId)
@@ -190,7 +195,7 @@ pitch.onpointerup=e=>{
  if(!aim)return
  pitch.onpointermove(e)
  const {piece,dx:x,dy:y}=aim;aim=null;paint()
- if(!notes.open&&ready()&&Math.hypot(x,y)>12)submit('shot',{round,index,piece,x,y})
+ if(!watching&&!notes.open&&ready()&&Math.hypot(x,y)>12)submit('shot',{round,index,piece,x,y})
 }
 if(invite&&localStorage[room])sync()
 
@@ -198,7 +203,7 @@ if(invite&&localStorage[room])sync()
 // Shots and replays already redraw the pitch on every frame.
 function animateDiscs(ms){
  requestAnimationFrame(animateDiscs)
- if(notes.open||ms-discTime*1000<40)return
+ if(watching||notes.open||ms-discTime*1000<40)return
  discTime=ms/1000
  if(modal.open){
   document.querySelectorAll('#grid canvas').forEach((canvas,id)=>{
@@ -206,6 +211,7 @@ function animateDiscs(ms){
    c.clearRect(0,0,200,200)
    disc(c,100,100,81,id)
   })
+ }else if(ruleBox.open){return
  }else if(!lobby.hidden){
   posterFront(skin)
   animateMini()

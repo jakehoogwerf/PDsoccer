@@ -14,9 +14,9 @@ const teamColor=i=>players[i]?.color||(i?purple:lime)
 let matchStats,prior=[],lastReaction,hideToast
 function resetStats(){matchStats=[0,1].map(()=>({shots:0,contacts:0,own:0,longest:0}))}
 function countShot(shot){
- const stat=matchStats[state.turn],ball=state.pieces[0]
+ const stat=matchStats[state.turn],ball=state.pieces[shot.scorerBall]
  stat.shots++
- if(shot.frames.some(f=>f[0].x!==ball.x||f[0].y!==ball.y))stat.contacts++
+ if(shot.frames.some(f=>f.some((p,i)=>p.t===-1&&(p.x!==state.pieces[i].x||p.y!==state.pieces[i].y))))stat.contacts++
  if(shot.goal===state.turn)stat.longest=Math.max(stat.longest,Math.round(Math.hypot(ball.x-(shot.goal?40:860),ball.y-250)))
  else if(shot.goal>=0)stat.own++
 }
@@ -41,7 +41,8 @@ function standings(){
  if(won()>=0)wins[won()]++
  const champion=wins.indexOf(target)
  const title=type==='cup'?'PD Day Cup · First to 5':type==='1'?'Single game':'Best of '+type
- banner.textContent=[venues[players[0].arena||0][0],(players[0].layout?.length||5)+'-a-side',practice?difficulty.value:'Online',title,type==='1'?'':wins.join(' – ')].filter(Boolean).join('   /   ')
+ const format=state.rules.mode==='Penalties'?'Penalties · Kick '+(state.attempts+(won()<0?1:0)):(state.rules.mode||'Classic')+' · First to '+(state.rules.mode==='Elimination'?Math.min(state.rules.target,players[0].layout.length):state.rules.target||3)
+ banner.textContent=[format,venues[players[0].arena||0][0],(players[0].layout?.length||5)+'-a-side',practice?difficulty.value:'Online',title,type==='1'?'':wins.join(' – ')].filter(Boolean).join('   /   ')
  if(won()>=0){
   results()
   if(type!=='1'){
